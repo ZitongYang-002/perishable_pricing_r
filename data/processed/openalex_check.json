@@ -1,0 +1,136 @@
+﻿[
+    {
+        "query":  "Optimal dynamic pricing of inventories with stochastic demand over finite horizons",
+        "hits":  [
+                     {
+                         "title":  "Optimal Dynamic Pricing of Inventories with Stochastic Demand over Finite Horizons",
+                         "authors":  [
+                                         "Guillermo Gallego",
+                                         "Garrett J. Van Ryzin"
+                                     ],
+                         "year":  1994,
+                         "venue":  "Management Science",
+                         "doi":  "https://doi.org/10.1287/mnsc.40.8.999",
+                         "type":  "article"
+                     }
+                 ]
+    },
+    {
+        "query":  "Periodic pricing of seasonal products in retailing",
+        "hits":  [
+                     {
+                         "title":  "Periodic Pricing of Seasonal Products in Retailing",
+                         "authors":  [
+                                         "Gabriel R. Bitran",
+                                         "Susana Mondschein"
+                                     ],
+                         "year":  1997,
+                         "venue":  "Management Science",
+                         "doi":  "https://doi.org/10.1287/mnsc.43.1.64",
+                         "type":  "article"
+                     }
+                 ]
+    },
+    {
+        "query":  "Dynamic pricing and learning: historical origins, current research, and new directions",
+        "hits":  [
+                     {
+                         "title":  "Dynamic pricing and learning: Historical origins, current research, and new directions",
+                         "authors":  [
+                                         "Arnoud V. den Boer"
+                                     ],
+                         "year":  2015,
+                         "venue":  "Surveys in Operations Research and Management Science",
+                         "doi":  "https://doi.org/10.1016/j.sorms.2015.03.001",
+                         "type":  "article"
+                     }
+                 ]
+    },
+    {
+        "query":  "Dynamic pricing in the presence of inventory considerations",
+        "hits":  [
+                     {
+                         "title":  "Dynamic Pricing in the Presence of Inventory Considerations: Research Overview, Current Practices, and Future Directions",
+                         "authors":  [
+                                         "Wedad J. Elmaghraby",
+                                         "Pınar Keskinocak"
+                                     ],
+                         "year":  2003,
+                         "venue":  "Management Science",
+                         "doi":  "https://doi.org/10.1287/mnsc.49.10.1287.17315",
+                         "type":  "article"
+                     },
+                     {
+                         "title":  "Dynamic pricing in the presence of inventory considerations: research overview, current practices, and future directions",
+                         "authors":  [
+                                         "Wedad J. Elmaghraby",
+                                         "Pınar Keskinocak"
+                                     ],
+                         "year":  2003,
+                         "venue":  "IEEE Engineering Management Review",
+                         "doi":  "https://doi.org/10.1109/emr.2003.24939",
+                         "type":  "article"
+                     }
+                 ]
+    },
+    {
+        "query":  "Optimal pricing of seasonal products in the presence of forward-looking consumers",
+        "hits":  [
+                     {
+                         "title":  "Optimal Pricing of Seasonal Products in the Presence of Forward-Looking Consumers",
+                         "authors":  [
+                                         "Yossi Aviv",
+                                         "Amit I. Pazgal"
+                                     ],
+                         "year":  2008,
+                         "venue":  "Manufacturing \u0026 Service Operations Management",
+                         "doi":  "https://doi.org/10.1287/msom.1070.0183",
+                         "type":  "article"
+                     }
+                 ]
+    },
+    {
+        "query":  "Analytics for an online retailer: demand estimation and pricing",
+        "hits":  [
+
+                 ]
+    },
+    {
+        "query":  "Coordinating inventory control and pricing strategies with random demand and fixed ordering cost",
+        "hits":  [
+                     {
+                         "title":  "Coordinating Inventory Control and Pricing Strategies with Random Demand and Fixed Ordering Cost: The Finite Horizon Case",
+                         "authors":  [
+                                         "Xin Chen",
+                                         "David Simchi‐Levi"
+                                     ],
+                         "year":  2004,
+                         "venue":  "Operations Research",
+                         "doi":  "https://doi.org/10.1287/opre.1040.0127",
+                         "type":  "article"
+                     },
+                     {
+                         "title":  "Coordinating Inventory Control and Pricing Strategies with Random Demand and Fixed Ordering Cost: The Infinite Horizon Case",
+                         "authors":  [
+                                         "Xin Chen",
+                                         "David Simchi‐Levi"
+                                     ],
+                         "year":  2004,
+                         "venue":  "Mathematics of Operations Research",
+                         "doi":  "https://doi.org/10.1287/moor.1040.0093",
+                         "type":  "article"
+                     },
+                     {
+                         "title":  "Coordinating Inventory Control and Pricing Strategies with Random Demand and Fixed Ordering Cost",
+                         "authors":  [
+                                         "Xin Chen",
+                                         "David Simchi‐Levi"
+                                     ],
+                         "year":  2003,
+                         "venue":  "Manufacturing \u0026 Service Operations Management",
+                         "doi":  "https://doi.org/10.1287/msom.5.1.59.12763",
+                         "type":  "article"
+                     }
+                 ]
+    }
+]

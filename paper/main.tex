@@ -1,0 +1,350 @@
+\documentclass[11pt,a4paper]{ctexart}
+
+\usepackage[left=2.4cm,right=2.4cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={基于强化学习的烘焙鲜品动态定价决策研究——考虑保质期与需求不确定性的降价清仓优化},
+  pdfauthor={第一次作业：数据获取与数据描述},
+  pdfkeywords={动态定价, 易腐品, 强化学习, 需求不确定性, 仿真数据}
+}
+
+\captionsetup{font=small,labelsep=quad,skip=4pt}
+\setlist{nosep,leftmargin=2em}
+\linespread{1.24}
+\setlength{\parskip}{0.22em}
+\renewcommand{\arraystretch}{1.12}
+\pagestyle{plain}
+
+\title{\vspace{-1.2cm}\Large\bfseries 基于强化学习的烘焙鲜品动态定价决策研究\\[2pt]
+\large ——考虑保质期与需求不确定性的降价清仓优化}
+\author{\normalsize 董艾祺、袁颢珂、杨梓彤、李书婷}
+\date{\normalsize 2026 年 11 月}
+
+\begin{document}
+\maketitle
+\vspace{-0.6cm}
+
+\begin{abstract}
+\noindent 烘焙鲜品保质期短、需求波动大，闭店时未售出即报废，分时段降价清仓是门店控制损耗的主要手段。本作业围绕选题完成数据获取与描述：先把“单店、多品类、一天多时段”的清仓定价表述为有限期马尔可夫决策过程，明确状态、动作、转移、奖励与保质期硬约束，并讨论机器学习在需求预测、模型基转移、表示学习与离线评估中的作用及边界。随后检索并核验两个公开真实数据集：法国烘焙店 234{,}005 条交易日志与德国两家门店 3{,}249 条“门店—SKU—日”面板。真实数据能够刻画时段需求形态与损耗水平，但同一 SKU 仅有 1--3 个价格点、价格变异系数约 3\%，且缺少库存、保质期与折扣事件，既无法识别价格弹性，也无法构造决策轨迹。为此以真实数据校准需求形态与损耗，生成 20{,}160 行、36 列的仿真定价日志（2 店 $\times$ 8 SKU $\times$ 180 天 $\times$ 7 时段），并用库存守恒、时段份额相关（0.986）、报废率（9.81\% 对 13.03\%）与弹性回收（$-1.56$ 对设计值 $-1.77$）四项检验其可信度。最后给出“仿真环境—需求预测—强化学习—离线评估”的技术路线与基线设计。
+
+\vspace{4pt}
+\noindent\textbf{关键词：}动态定价；易腐品；强化学习；需求不确定性；仿真数据；降价清仓
+\end{abstract}
+
+\section{应用场景}
+
+\subsection{行业背景与决策痛点}
+
+烘焙鲜品指面包、酥点、蛋糕、三明治等以“当天生产、当天销售”为主的短保食品。与耐用品不同，其价值随剩余保质期单调衰减：法棍出炉十余小时后口感明显下降，三明治超过 8 小时即不可售。门店通常在清晨集中生产、白天不再补货，闭店时未售出商品只能报废。真实门店面板显示，两家门店一年内上架 657{,}641 件、报废 85{,}688 件，报废率达 13.03\%；与此同时，缺货同样存在，我们的仿真日志中约 7.7\% 的有效决策行出现需求被库存截断。\textbf{报废与缺货并存}说明问题不是简单的“多进货或少进货”，而是要在一天之内用价格把需求在时间上重新分配。
+
+门店当前的清仓做法普遍粗放：或在固定时点（如 19:00 后）全场统一打折，或凭经验对“看起来快坏了”的商品降价。这类做法忽略了三类异质性：其一是\textbf{保质期异质性}，12 小时保质期的法棍在 13:00 已进入后半程，而 48 小时保质期的欧包尚有两天可售；其二是\textbf{库存压力异质性}，同样剩余 20 件，对日均销量 60 件的法棍与 17 件的欧包含义完全不同；其三是\textbf{需求时段异质性}，真实交易数据显示 8---12 时的销量占全天的 67\%，午后需求骤降，统一折扣在午市是纯粹让利，在晚市却可能力度不足。
+
+\subsection{一个典型营业日}
+
+考虑一家社区烘焙门店，经营 8 个 SKU，覆盖面包、酥点、三明治与蛋糕四类，保质期 8--48 小时。营业时间 07:00--21:00，划分为 7 个两小时决策时段；每个时段开始时，店长观察各 SKU 的剩余库存与剩余保质期，从价签折扣档 $\{1.0,0.9,0.8,0.7,0.6,0.5,0.4\}$ 中选择一档，需求在该时段内实现，未售出库存结转到下一时段；保质期归零的库存立即下架报废，闭店时剩余库存全部报废。门店不允许中途补货，也不允许跨日销售。
+
+\subsection{研究问题与边界}
+
+在上述设定下，研究问题是：\textbf{在产量外生给定、不可补货、保质期硬约束的条件下，学习一个分时段折扣策略 $\pi(a\mid s)$，使日利润（收入减售出成本与报废成本）最大化，同时满足毛利下限}。本文把产量视为外生，是因为生产计划涉及排产、原料与人力，属于另一层决策；把消费者视为短视（不策略性等待），是因为社区烘焙的即时消费属性强。这两点构成明确边界，后续可作为扩展方向。动态定价与易腐品清仓已有较长的研究传统：收益管理视角的经典模型见 \cite{gallego1994,bitran1997}，库存与定价联合决策的综述见 \cite{elmaghraby2003,chen2004}。
+
+选择强化学习而非传统优化，原因有三：第一，决策是序贯的，当前降价会改变剩余库存，从而改变后续时段的最优价格，单期最优的叠加并不等于全局最优；第二，状态含多维库存与剩余保质期，转移含随机需求，经典动态规划需要已知需求分布并对状态离散化，实际难以满足；第三，强化学习可以从仿真环境或历史日志中直接学习策略，支持无模型与离线训练。但强化学习并非没有代价：样本效率低、离线评估困难、对仿真偏差敏感，这些将在第 2.3 节与第 4 节讨论。
+
+\section{建模与指标讨论}
+
+\subsection{马尔可夫决策过程表述}
+
+按标准强化学习框架 \cite{sutton2018}，将单个营业日建模为有限期 MDP $\mathcal{M}=(\mathcal{S},\mathcal{A},P,r,\gamma)$，时段索引 $t=1,\dots,7$。
+
+\textbf{状态} $s_t=(I_t,\tau_t,t,d_t,w_t,\bar p,c,\hat D_t)$，其中 $I_t\in\mathbb{Z}_{+}^{8}$ 为各 SKU 剩余库存，$\tau_t\in\mathbb{R}_{+}^{8}$ 为剩余保质期（小时），$t$ 为时段，$d_t$ 为星期，$w_t$ 为天气，$\bar p$ 与 $c$ 为原价与单位成本向量，$\hat D_t$ 为基于历史的需求预测。
+
+\textbf{动作} $a_t\in\{1.0,0.9,\dots,0.4\}^{8}$，即每个 SKU 一个折扣档。若做联合动作，动作空间为 $7^8\approx5.76\times10^{6}$，不可行；因此采用按 SKU 因子化的策略并共享状态编码（参数共享），这等价于假设各 SKU 需求相互独立，是可辩护的简化。
+
+\textbf{转移}。设 $D_{i,t}$ 为 SKU $i$ 在时段 $t$ 的需求，$e_{i,t}$ 为当段过期下架量，则
+\begin{align}
+e_{i,t} &= I_{i,t}\,\mathbf{1}\{\tau_{i,t}\le 0\},\\
+q_{i,t} &= \min\{D_{i,t},\,I_{i,t}-e_{i,t}\},\\
+I_{i,t+1} &= I_{i,t}-e_{i,t}-q_{i,t},\qquad
+\tau_{i,t+1}=\tau_{i,t}-\Delta,
+\end{align}
+其中 $q_{i,t}$ 为实际销量，$\Delta=2$ 小时。保质期约束是硬约束：$\tau\le0$ 的库存不可售，只能报废。
+
+\textbf{奖励}为当段毛利减报废损失：
+\begin{equation}
+r_t=\sum_{i=1}^{8}\Big[(p_{i,t}-c_i)\,q_{i,t}-c_i\,w_{i,t}\Big],
+\end{equation}
+其中 $p_{i,t}=\bar p_i\cdot a_{i,t}$，$w_{i,t}$ 为当段报废量（含过期与日末剩余）。目标为 $\max_{\pi}\mathbb{E}_{\pi}\big[\sum_{t=1}^{7}\gamma^{t-1}r_t\big]$，日内 7 步取 $\gamma=0.95$，每日重置，不建模跨日结转。
+
+\textbf{约束}包括：价格不低于毛利下限 $p_{i,t}\ge c_i(1+m_{\min})$。这一约束并非形式主义：以三明治为例，原价 12 元、成本率 0.42，成本 5.04 元，若打到 0.4 折则售价 4.80 元，每卖一件反而亏损 0.24 元。若只考核报废率而不设下限，最优策略会退化为“亏本甩卖”。
+
+\subsection{需求的价格响应与不确定性}
+
+需求采用常弹性形式并叠加日历乘子：
+\begin{equation}
+\mu_{i,t}=\beta_i\,\phi_t\,\delta_{d}\,\sigma_{m}\,\omega_{w}\,\xi\;
+\Big(\frac{p_{i,t}}{\bar p_i}\Big)^{-\varepsilon_i}
+\big[1+\kappa(1-a_{i,t})\big],
+\label{eq:demand}
+\end{equation}
+其中 $\phi_t$ 为时段份额，$\delta_d$ 为星期因子，$\sigma_m$ 为季节因子，$\omega_w$ 为天气因子，$\xi$ 为日随机冲击，$\varepsilon_i$ 为价格弹性，$\kappa$ 刻画降价展示带来的额外客流。实际需求服从负二项分布 $D_{i,t}\sim\mathrm{NB}(\mu_{i,t},k)$，而非泊松分布。原因是真实门店面板的日销量变异系数均值为 0.336，若为泊松分布，均值 30 时的变异系数仅约 0.18；负二项分布的额外方差可解释未观测的团购、临时活动与天气突变。此外，消费者可能策略性等待降价 \cite{aviv2008}，本文将其视为短视以简化模型。
+
+\subsection{机器学习在问题中的作用与边界}
+
+作业特别要求讨论机器学习的作用。我们认为，在本问题中机器学习承担“预测与表示”，强化学习承担“序贯决策”，二者的接口是状态与转移，不能相互替代；动态定价与学习的总体图景可参见 \cite{denboer2015}。
+
+\paragraph{（1）需求预测作为状态输入。}用梯度提升树或 LSTM 预测各 SKU 各时段的需求，输入包括滞后销量、星期、天气、节假日与价格。预测值 $\hat D_t$ 进入状态，帮助策略区分“需求本来低”与“需求被库存截断”。关键风险是信息泄露：必须使用滚动预测，只用决策时刻之前的信息。另一个容易被忽视的问题是，预测精度（RMSE）与决策收益并不等价——低估晚市需求会导致过早深度打折，高估则导致临期报废，两类误差的代价不对称。
+
+\paragraph{（2）模型基强化学习的转移核。}把式 \eqref{eq:demand} 的参数 $(\beta_i,\varepsilon_i,k)$ 用数据估计出来，就得到可采样的转移核，可在其上做近似动态规划或模型预测控制。相比无模型强化学习，模型基方法样本效率高，但会继承模型设定误差；当真实需求存在非线性或结构性断点时，误差会被策略放大。
+
+\paragraph{（3）表示学习与参数共享。}8 个 SKU 各自独立训练样本不足，用 SKU 嵌入与日历嵌入共享参数，可把“法棍的晚间折扣”迁移到“贝果的晚间折扣”。这也是因子化动作空间可行的前提。
+
+\paragraph{（4）离线策略评估。}历史日志由行为策略产生，若直接比较不同策略的平均收益会产生选择偏差。 fitted Q-evaluation 与 doubly robust 估计需要行为策略的动作概率，因此我们在仿真日志中保留了 \texttt{action\_prob} 字段（含 15\% 随机探索），使离线评估可执行。
+
+\paragraph{（5）因果边界。}价格由策略内生决定，观测到的“价格—销量”关系混杂了库存压力与时段效应，机器学习预测模型不能直接当作因果弹性。我们已量化这一偏差：用潜在需求估计的弹性为 $-1.559$，用实际销量估计仅为 $-1.285$，后者因缺货截断低估约 17.6\%。这提醒我们，数据中的相关性必须经过设计（随机探索或工具变量）才能用于定价决策。
+
+\subsection{评价指标体系}
+
+单一指标容易被“刷分”，因此按五个层级设计指标，见表 \ref{tab:metrics}。主目标是日利润，但必须同时报告毛利率与报废率，防止“降价换量”与“亏本清仓”。
+
+\begin{table}[htbp]
+\centering
+\caption{分层评价指标}
+\label{tab:metrics}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+层级 & 指标 & 定义与用途 \\
+\midrule
+经济 & 日利润 & 收入 $-$ 售出成本 $-$ 报废成本，主目标 \\
+经济 & 毛利率 & 利润/收入，约束降价换量 \\
+运营 & 报废率 & 报废量/上架量，损耗控制 \\
+运营 & 售罄率 & 闭店时售罄 SKU 占比，清仓完成度 \\
+运营 & 服务水平 & 售出/(售出+缺货损失)，需求满足 \\
+学习 & 样本效率 & 达到基线 95\% 收益所需 episode 数 \\
+学习 & Regret & 与动态规划上界之差 \\
+鲁棒 & CVaR$_{90}$ & 最差 10\% 营业日的平均利润 \\
+统计 & 种子间标准差 & 10 个随机种子的收益波动 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{指标之间的张力}
+
+指标之间存在结构性冲突，必须在建模阶段而非评估阶段处理。降价能提高售罄率、降低报废，但每件毛利下降；若只考核报废率，策略会倾向深度打折甚至亏本甩卖。反过来，若只考核毛利率，策略会惜售，导致临期报废上升。因此本文采用“利润为主、毛利下限为约束、报废率与售罄率为诊断”的组合，并在第 4 节用多目标对比而非单一排名呈现结果。
+
+\section{数据描述}
+
+\subsection{数据获取与真实数据源}
+
+围绕“交易级、含价格与数量、时间跨度不少于 6 个月、可公开下载”四条标准，检索了 Kaggle、GitHub 等公开渠道，最终保留两个可直接核验的真实数据集，见表 \ref{tab:real}。两者均为公开研究数据集，本文仅用于方法验证，不涉及商业使用。
+
+\begin{table}[htbp]
+\centering
+\caption{两个真实数据源}
+\label{tab:real}
+\small
+\begin{tabular}{@{}p{3.4cm}p{4.3cm}p{3.4cm}p{3.4cm}@{}}
+\toprule
+数据源 & 内容与粒度 & 规模 & 时间范围 \\
+\midrule
+法国烘焙店交易日志 & 逐笔交易，含时间戳、商品、数量、单价 & 234{,}005 行 / 136{,}451 单 / 149 SKU & 2021-01 至 2022-09 \\
+德国双店日报面板 & 门店 $\times$ SKU $\times$ 日，含销量、报废量与单价 & 3{,}249 行 / 5 SKU / 2 店 & 2020-06 至 2021-05 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{真实数据画像}
+
+\textbf{交易日志}共 234{,}005 行、600 个营业日、136{,}451 张订单，售出 359{,}988 件，销售额 558{,}641 欧元，客单件数 1.71，单价中位 1.20 欧元、范围 0.15--7.00 欧元。时段高度集中：8---12 时合计占 67.1\%，13---15 时几乎为零（该店午后闭店），16---18 时有一个小高峰。星期效应显著，周日占 23.2\%、周六占 17.1\%，周三仅 8.8\%。SKU 集中度高，前 12 位占 75.8\%，仅传统法棍一款就占 32.6\%。
+
+\textbf{门店面板}共 3{,}249 行，覆盖 2 家门店、5 个 SKU、359 天，售出 571{,}953 件、报废 85{,}688 件，报废率 13.03\%；各 SKU 日销量的变异系数均值为 0.336，最高为 0.364。两家门店的报废率分别为 9.1\% 与 13.1\%，说明同一品牌下门店运营水平存在明显差异。
+
+\subsection{为什么真实数据不能直接建模}
+
+真实数据足以描述“卖了多少”，却不足以回答“如果降价会卖多少”。证据有三。
+
+第一，\textbf{价格几乎没有变动}。交易日志中 47.65\% 的 SKU 只有一个价格点，头部 SKU 的价格变异系数仅 3.0\%--5.1\%；传统法棍的分时均价从 7 时的 1.242 欧元降到 20 时的 1.200 欧元，全天价差 3.4\%，且更像年度调价而非促销。门店面板更极端，5 个 SKU 各自只有一个单价。没有价格变动，就无法识别价格弹性。
+
+第二，\textbf{缺少决策所需的状态变量}。两个数据集都没有上架量、剩余库存、剩余保质期与折扣标记，因而无法还原“在某个库存与保质期状态下选择某个折扣”的决策轨迹。
+
+第三，\textbf{没有反事实}。即使观察到某天打折，也无法知道同一天不打折会卖多少；价格由店长内生决定，与天气、库存、时段相关，直接回归会得到有偏弹性（第 2.3 节已量化）。
+
+因此，本文采取“\textbf{真实数据校准形态、仿真数据承载决策}”的路线：真实数据提供时段份额、星期效应、SKU 集中度、报废水平与需求波动，仿真器在此基础上补齐价格、库存、保质期与折扣动作。
+
+\subsection{校准仿真数据的生成机制}
+
+仿真器按式 \eqref{eq:demand} 生成需求，按门店经验订货规则生成上架量，按文档化的行为策略生成折扣，并严格执行保质期约束。主要参数见表 \ref{tab:params}。需要说明两点：其一，法国门店午后闭店导致 13---15 时交易近乎为零，若直接使用经验份额会使该时段成为零概率事件；本文将经验份额与均匀分布按 1:1 混合后再归一化，以符合“全天营业”的设定。其二，绝对价格按中国社区烘焙门店水平设定（6--22 元），SKU 间的相对价格关系参照真实数据，价格弹性取文献常见区间并作为显式假设，而非实测值。
+
+\begin{table}[htbp]
+\centering
+\caption{仿真数据的主要参数设定}
+\label{tab:params}
+\small
+\begin{tabular}{@{}p{3.2cm}p{5.6cm}p{5.4cm}@{}}
+\toprule
+维度 & 设定 & 依据或说明 \\
+\midrule
+门店 / SKU & 2 / 8 & 覆盖 8--48 h 四类保质期 \\
+营业日 & 180 天（2024-03-01 至 08-27） & 覆盖春夏两季 \\
+决策时段 & 7 段 $\times$ 2 h（07:00--21:00） & 与真实交易时段对齐 \\
+需求分布 & 负二项 $\mathrm{NB}(k=12)$ & 匹配真实日销量变异系数 \\
+价格弹性 & 1.50--2.20（按品类） & 文献区间，显式假设 \\
+时段份额 & 真实份额 $\times0.5$ + 均匀 $\times0.5$ & 消除午后闭店的零概率 \\
+星期因子 & 截断于 $[0.85,1.45]$ 后归一 & 抑制周三异常低值 \\
+天气因子 & 晴 1.02 / 阴 0.97 / 雨 0.86 & 假设 \\
+保质期 & 8 / 12 / 24 / 36 / 48 h & 品类设定 \\
+成本率 & 0.30--0.42 & 对应毛利率 50\%--60\% \\
+安全库存 & 12\%--38\% & 经验订货规则 \\
+产量噪声 & 对数正态，$\sigma=0.18$ & 预测误差 \\
+折扣档 & 1.0 / 0.9 / … / 0.4，共 7 档 & 门店价签 \\
+行为策略 & 紧迫度+库存压力启发式，$\varepsilon=0.15$ & 保证动作覆盖 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+行为策略的作用是产生“有探索的日志”，而非充当最优策略。它以剩余保质期比例（紧迫度）与库存相对剩余需求（压力）为输入，映射到最近折扣档，并以 15\% 概率随机选档；每行记录该动作被选中的概率，供后续离线评估使用。因此日志既能反映“临期加深折扣”的合理行为，又保留了对非最优动作的覆盖。
+
+\subsection{数据规模、字段与划分}
+
+最终数据集共 \textbf{20{,}160 行 $\times$ 36 列}，由 2 家门店 $\times$ 8 个 SKU $\times$ 180 天 $\times$ 7 个时段构成，每个“门店—SKU—日”组合恰好 7 行，满足作业“数据量不少于 10{,}000”的要求。按时间划分：前 120 天为训练集（13{,}440 行），第 121--150 天为验证集（3{,}360 行），第 151--180 天为测试集（3{,}360 行）。按时间而非随机划分，是为了检验策略在季节推移下的泛化能力。
+
+\begin{table}[htbp]
+\centering
+\caption{仿真数据核心字段（完整 36 列见数据字典文件）}
+\label{tab:dict}
+\footnotesize
+\begin{tabular}{@{}p{4.4cm}p{10.9cm}@{}}
+\toprule
+字段 & 含义 \\
+\midrule
+\texttt{date}, \texttt{split} & 营业日期；训练/验证/测试划分 \\
+\texttt{store\_id}, \texttt{sku\_id} & 门店与商品编码 \\
+\texttt{category} & 品类（面包/酥点/三明治/蛋糕） \\
+\texttt{shelf\_life\_hours} & 总保质期（小时） \\
+\texttt{slot\_id} & 决策时段（1--7，每段 2 小时） \\
+\texttt{list\_price}, \texttt{unit\_cost} & 原价与单位成本（元） \\
+\texttt{discount\_rate} & 折扣率，即决策动作 \\
+\texttt{price} & 成交价（元），原价 $\times$ 折扣 \\
+\texttt{inventory\_start} & 时段初库存（件），含当段将过期部分 \\
+\texttt{shelf\_life\_remaining\_h} & 时段初剩余保质期（小时） \\
+\texttt{expired\_units} & 当段过期下架量（件） \\
+\texttt{demand\_realized} & 潜在需求（件），未截断 \\
+\texttt{units\_sold}, \texttt{lost\_sales} & 实际销量与缺货损失（件） \\
+\texttt{waste\_units} & 当段报废量（件），含过期与日末剩余 \\
+\texttt{revenue}, \texttt{profit} & 当段收入与利润（元） \\
+\texttt{stockout\_flag}, \texttt{censored\_flag} & 售罄标记；需求被库存截断标记 \\
+\texttt{demand\_forecast} & 同 SKU 同时段前 7 日销量均值（件） \\
+\texttt{action\_prob} & 行为策略选择该动作的概率 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{质量校验与统计特征}
+
+\textbf{结构校验}：缺失值 0 个、重复主键 0 条、每个“门店—SKU—日”组合均为 7 行；按“上架量 $=$ 售出 $+$ 报废”核对，20{,}160 行的账实差异为 0。
+
+\textbf{运营特征}：180 天共上架 100{,}159 件，售出 90{,}334 件（售出率 90.19\%），报废 9{,}825 件，报废率 9.81\%；收入 821{,}669 元，利润 441{,}517 元，毛利率 53.73\%；有效决策行中售罄率 9.79\%、需求截断率 7.68\%、服务水平 91.94\%。折扣分布呈明显长尾：原价销售占 53.67\%，9 折占 22.83\%，8 折及以下合计 23.50\%，平均折扣随时间从 0.954 降至 0.803，符合“越临近闭店降价越深”的直觉。
+
+\textbf{校准检验}：仿真与真实的时段销量份额相关系数为 0.986，L1 距离 0.324（图 \ref{fig:calib}a）；仿真报废率 9.81\%，真实面板 13.03\%；仿真日销量变异系数 0.299，真实 0.336。三项均处于同一量级，差异主要来自品类结构（本文含 4 个长保 SKU，真实面板以小面包为主）。
+
+\textbf{内部一致性}：对式 \eqref{eq:demand} 做对数线性回归（控制 SKU、门店、时段、星期、天气与需求预测），用潜在需求估计的弹性为 $-1.559$（标准误 0.021，$R^2=0.586$），与设计加权真值 $-1.769$ 接近；用实际销量估计则为 $-1.285$，方向一致但绝对值低 17.6\%，恰好复现了缺货截断导致的弹性衰减（图 \ref{fig:elas}a）。分 SKU 看，保质期越长的商品报废率越高：48 小时的欧包与吐司分别为 15.5\% 与 14.9\%，12 小时的法棍仅 4.9\%（表 \ref{tab:sku}），这与“长保商品更容易在闭店时剩余”的机制一致。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_calibration.png}
+\caption{（a）时段需求形态的真实值与仿真值对比，虚线为校准目标；（b）行为策略的折扣分布。真实门店 13---15 时近乎无交易，源于午后闭店，故校准目标为经验份额与均匀分布的等权混合。}
+\label{fig:calib}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_elasticity.png}
+\caption{（a）价格与潜在需求的对数关系，斜率为回归弹性；（b）折扣深度与售罄率的时间结构，二者均随时段加深，说明清仓行为集中在午后至闭店。}
+\label{fig:elas}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{分 SKU 描述统计（日均销量按 360 个门店日折算）}
+\label{tab:sku}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+SKU & 品类 & 保质期(h) & 原价(元) & 上架(件) & 售出(件) & 报废率 & 毛利率 & 日均销量 \\
+\midrule
+法棍 & 面包 & 12 & 8.0 & 20{,}659 & 19{,}645 & 4.9\% & 56.0\% & 54.6 \\
+可颂 & 酥点 & 24 & 7.0 & 16{,}542 & 14{,}934 & 9.7\% & 58.8\% & 41.5 \\
+吐司 & 面包 & 48 & 15.0 & 10{,}488 & 8{,}927 & 14.9\% & 50.5\% & 24.8 \\
+欧包 & 面包 & 48 & 22.0 & 7{,}236 & 6{,}116 & 15.5\% & 51.2\% & 17.0 \\
+丹麦 & 酥点 & 24 & 9.0 & 11{,}928 & 10{,}802 & 9.4\% & 57.6\% & 30.0 \\
+贝果 & 面包 & 24 & 6.0 & 13{,}271 & 11{,}809 & 11.0\% & 61.3\% & 32.8 \\
+三明治 & 三明治 & 8 & 12.0 & 11{,}227 & 10{,}564 & 5.9\% & 45.2\% & 29.3 \\
+蛋糕 & 蛋糕 & 36 & 18.0 & 8{,}808 & 7{,}537 & 14.4\% & 54.0\% & 20.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{数据局限}
+
+必须明确，这是\textbf{校准仿真数据}而非真实交易。价格弹性、促销提升系数、成本率与安全库存均为显式假设，仿真结论只能说明方法在设定机制下有效，不能替代真实门店的 A/B 测试。此外，仿真未纳入竞品定价、消费者策略性等待与跨店库存调拨；测试集需求均值（4.51）低于训练集（5.01），源于 8 月季节性回落，这是有意的分布漂移，用于检验策略鲁棒性，而非数据缺陷。
+
+\section{拟用什么方法解决}
+
+\subsection{总体技术路线}
+
+技术路线分四层。第一层是\textbf{仿真环境}：把第 3 节的数据生成机制封装为 Gym 接口，状态为库存、剩余保质期、时段、日历、天气与需求预测，动作为 7 档折扣，奖励为当段利润，支持按 episode（一天）重置与固定随机种子。第二层是\textbf{需求预测模块}：用梯度提升树与 LSTM 两个基线，滚动预测各 SKU 各时段需求，输出点预测与分位数，作为状态特征与模型基转移的参数。第三层是\textbf{策略学习}：先跑基线，再跑深度强化学习，最后做消融与鲁棒性测试。第四层是\textbf{评估}：在线用固定种子回放，离线用 FQE 与 doubly robust 估计，并与动态规划上界比较 regret。
+
+\subsection{基线与上界}
+
+基线设四组：（1）\textbf{现状策略}，即 19:00 后全场 8 折；（2）\textbf{阈值规则}，剩余保质期低于 25\% 时打 7 折、低于 10\% 时打 5 折；（3）\textbf{报童 + 短视定价}，按临界分位数订货，每期按当期边际收益最大化定价；（4）\textbf{动态规划上界}，在需求分布已知、状态离散化的小规模场景（2 个 SKU）求精确解，作为 oracle。前三组用于证明强化学习相对现有做法的增量，第四组用于衡量策略与理论最优的差距。
+
+\subsection{强化学习算法选择}
+
+动作是 7 档离散折扣，首选 \textbf{Double DQN} 与 \textbf{Dueling DQN} \cite{mnih2015}：前者缓解 Q 值高估，后者把状态价值与动作优势分离，适合“多数时段不打折、少数时段需要深度降价”的不平衡动作分布。若后续把折扣放宽为连续变量，则改用 \textbf{PPO} 或 \textbf{SAC} \cite{haarnoja2018,lillicrap2015}；SAC 的最大熵目标有助于避免策略过早塌缩到单一折扣档。约束通过动作屏蔽实现：对每个 SKU 预先剔除使 $p<c(1+m_{\min})$ 的档位；若需软约束，则用拉格朗日乘子把毛利下限写入奖励。
+
+\subsection{训练与评估细节}
+
+状态做标准化，奖励除以 100 以稳定梯度；经验回放容量 $10^5$，目标网络软更新系数 0.005，探索率从 1.0 线性衰减到 0.05；每个配置跑 10 个随机种子，报告均值与标准差。评估分三层：在线回放测试集 30 天，报告利润、毛利率、报废率、售罄率；离线用 FQE 与 DR 估计策略价值，检验与在线结果的一致性；统计上用配对 $t$ 检验或 Wilcoxon 符号秩检验比较策略差异，避免把随机波动当作改进。
+
+\subsection{消融与鲁棒性实验}
+
+消融实验回答“哪个组件在起作用”：（1）去掉剩余保质期特征；（2）去掉需求预测，仅用当期库存；（3）把奖励改为纯收入；（4）把动作空间缩为 3 档。鲁棒性实验回答“换环境是否还成立”：价格弹性上下浮动 20\%、需求整体偏移 $\pm20\%$、连续雨天、以及跨门店迁移（S1 训练、S2 测试）。这些设置直接对应真实运营中的参数不确定性。
+
+\subsection{风险与应对}
+
+主要风险有四。其一是\textbf{仿真偏差}：策略可能过拟合仿真器的特定函数形式，应对方法是在多种需求设定下重复实验，并报告策略排序的稳定性。其二是\textbf{离线评估偏差}：日志由启发式策略产生，动作覆盖有限，应对方法是保证 15\% 随机探索并检查各状态的支撑集。其三是\textbf{分布漂移}：季节与天气变化会改变需求水平，应对方法是把日历与天气作为状态并在测试集上按时间外推。其四是\textbf{指标操纵}：只优化利润可能牺牲服务水平，应对方法是把毛利下限写成约束、把报废率与售罄率作为诊断指标同时报告。
+
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{1pt}
+
+\bibitem{gallego1994} Gallego G, van Ryzin G. Optimal dynamic pricing of inventories with stochastic demand over finite horizons. \emph{Management Science}, 1994, 40(8): 999--1020. DOI: 10.1287/mnsc.40.8.999.
+
+\bibitem{bitran1997} Bitran G R, Mondschein S V. Periodic pricing of seasonal products in retailing. \emph{Management Science}, 1997, 43(1): 64--79. DOI: 10.1287/mnsc.43.1.64.
+
+\bibitem{elmaghraby2003} Elmaghraby W, Keskinocak P. Dynamic pricing in the presence of inventory considerations: research overview, current practices, and future directions. \emph{Management Science}, 2003, 49(10): 1287--1309. DOI: 10.1287/mnsc.49.10.1287.17315.
+
+\bibitem{aviv2008} Aviv Y, Pazgal A. Optimal pricing of seasonal products in the presence of forward-looking consumers. \emph{Manufacturing \& Service Operations Management}, 2008, 10(3): 339--359. DOI: 10.1287/msom.1070.0183.
+
+\bibitem{chen2004} Chen X, Simchi-Levi D. Coordinating inventory control and pricing strategies with random demand and fixed ordering cost: the finite horizon case. \emph{Operations Research}, 2004, 52(6). DOI: 10.1287/opre.1040.0127.
+
+\bibitem{denboer2015} Den Boer A V. Dynamic pricing and learning: historical origins, current research, and new directions. \emph{Surveys in Operations Research and Management Science}, 2015, 20(1): 1--18. DOI: 10.1016/j.sorms.2015.03.001.
+
+\bibitem{sutton2018} Sutton R S, Barto A G. \emph{Reinforcement Learning: An Introduction}. 2nd ed. Cambridge: MIT Press, 2018.
+
+\bibitem{mnih2015} Mnih V, Kavukcuoglu K, Silver D, et al. Human-level control through deep reinforcement learning. \emph{Nature}, 2015, 518(7540): 529--533. DOI: 10.1038/nature14236.
+
+\bibitem{haarnoja2018} Haarnoja T, Zhou A, Abbeel P, Levine S. Soft actor-critic: off-policy maximum entropy deep reinforcement learning with a stochastic actor. arXiv:1801.01290, 2018.
+
+\bibitem{lillicrap2015} Lillicrap T P, Hunt J J, Pritzel A, et al. Continuous control with deep reinforcement learning. arXiv:1509.02971, 2015.
+
+\end{thebibliography}
+
+\end{document}
