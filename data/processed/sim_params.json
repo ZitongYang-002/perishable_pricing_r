@@ -179,5 +179,7 @@
       0.38
     ]
   },
-  "waste_definition": "expired during day + unsold at close (no carry-over)"
+  "waste_definition": "expired during day + unsold at close (no carry-over)",
+  "margin_floor": 0.15,
+  "forecast_method": "expanding mean of prior days, prior fill on day 1"
 }

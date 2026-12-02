@@ -95,6 +95,7 @@ EPSILON = 0.15
 NB_DISPERSION = 12.0          # negative-binomial shape -> CV ~ 0.33 at mu=30
 DAILY_SHOCK_SIGMA = 0.10
 PROD_NOISE_SIGMA = 0.18
+MARGIN_MIN = 0.15          # gross-margin floor used for action masking
 
 stores = [("S1", 1.00), ("S2", 0.87)]
 
@@ -125,6 +126,8 @@ params = {
         "production_safety_range": [0.12, 0.38],
     },
     "waste_definition": "expired during day + unsold at close (no carry-over)",
+    "margin_floor": MARGIN_MIN,
+    "forecast_method": "expanding mean of prior days, prior fill on day 1",
 }
 
 # ----------------------------------------------------------------------------
@@ -176,7 +179,8 @@ for store_id, store_f in stores:
                         revenue=0.0, cogs=0.0, waste_cost=round(cost * expired, 2),
                         profit=-round(cost * expired, 2),
                         stockout_flag=0, censored_flag=0, demand_forecast=np.nan,
-                        action_prob=1.0,
+                        action_prob=1.0, heuristic_action=-1,
+                        daily_shock=round(shock, 4),
                     ))
                     inventory = 0
                     continue
@@ -189,13 +193,15 @@ for store_id, store_f in stores:
                 pressure_term = np.clip(np.log(max(pressure, 1e-9)), 0.0, 1.5) / 1.5
                 raw_d = 1.0 - 0.55 * urgency_term - 0.12 * pressure_term
                 raw_d = float(np.clip(raw_d, 0.4, 1.0))
-                nearest = int(np.argmin(np.abs(DISCOUNTS - raw_d)))
+                feasible = [j for j in range(len(DISCOUNTS))
+                            if round(list_price * DISCOUNTS[j], 1) >= cost * (1 + MARGIN_MIN)]
+                nearest = int(min(feasible, key=lambda j: abs(DISCOUNTS[j] - raw_d)))
                 if rng.random() < EPSILON:
-                    action = int(rng.integers(0, len(DISCOUNTS)))
+                    action = int(rng.choice(feasible))
                 else:
                     action = nearest
                 disc = float(DISCOUNTS[action])
-                prob = (1 - EPSILON) * (1.0 if action == nearest else 0.0) + EPSILON / len(DISCOUNTS)
+                prob = (1 - EPSILON) * (1.0 if action == nearest else 0.0) + EPSILON / len(feasible)
                 price = round(list_price * disc, 1)
 
                 # ---- demand ----
@@ -232,7 +238,8 @@ for store_id, store_f in stores:
                     stockout_flag=int(available > 0 and ending == 0),
                     censored_flag=int(demand > available),
                     demand_forecast=np.nan,
-                    action_prob=round(prob, 4),
+                    action_prob=round(prob, 4), heuristic_action=nearest,
+                    daily_shock=round(shock, 4),
                 ))
 
                 if inv_start != sold + ending + expired:
@@ -242,13 +249,14 @@ for store_id, store_f in stores:
 df = pd.DataFrame(rows)
 
 # ----------------------------------------------------------------------------
-# 4. Leakage-free demand forecast: rolling mean of the same slot on prior days
+# 4. Leakage-free demand forecast: expanding mean of prior days, day-1 prior fill
 # ----------------------------------------------------------------------------
 df = df.sort_values(["store_id", "sku_id", "slot_id", "date"]).reset_index(drop=True)
 g = df.groupby(["store_id", "sku_id", "slot_id"], sort=False)["units_sold"]
-df["demand_forecast"] = g.transform(lambda s: s.shift(1).rolling(7, min_periods=1).mean())
-sku_slot_mean = df.groupby(["sku_id", "slot_id"])["units_sold"].transform("mean")
-df["demand_forecast"] = df["demand_forecast"].fillna(sku_slot_mean).round(2)
+df["demand_forecast"] = g.transform(lambda s: s.shift(1).expanding(min_periods=1).mean())
+base_map = {s[0]: s[6] for s in SKUS}
+prior = df["sku_id"].map(base_map) * df["slot_id"].map(lambda k: float(slot_share[k - 1]))
+df["demand_forecast"] = df["demand_forecast"].fillna(prior).round(2)
 df = df.sort_values(["date", "store_id", "sku_id", "slot_id"]).reset_index(drop=True)
 
 df.to_csv(OUT_CSV, index=False, encoding="utf-8-sig")
@@ -274,12 +282,14 @@ summary = {
     "units_produced": int(df.loc[df.slot_id == 1, "inventory_start"].sum()),
     "waste_rate": None,
     "gross_margin": round(float(df.profit.sum() / max(df.revenue.sum(), 1e-9)), 4),
-    "stockout_row_share": round(float(df.stockout_flag.mean()), 4),
-    "censored_share": round(float(df.censored_flag.mean()), 4),
+    "stockout_row_share_all": round(float(df.stockout_flag.mean()), 4),
+    "censored_share_all": round(float(df.censored_flag.mean()), 4),
 }
-produced = df[df.slot_id == 1]["inventory_start"].sum() + df["expired_units"].sum()
-summary["units_produced"] = int(produced)
+produced = int(df.loc[df.slot_id == 1, "inventory_start"].sum())
+summary["units_produced"] = produced
 summary["waste_rate"] = round(float(summary["units_waste"] / max(produced, 1)), 4)
+summary["stockout_row_share_valid"] = round(float(df.loc[df.action_valid == 1, "stockout_flag"].mean()), 4)
+summary["censored_share_valid"] = round(float(df.loc[df.action_valid == 1, "censored_flag"].mean()), 4)
 
 with open(OUT_PARAMS, "w", encoding="utf-8") as f:
     json.dump(params, f, ensure_ascii=False, indent=2)

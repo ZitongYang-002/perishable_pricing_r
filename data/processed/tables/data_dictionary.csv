@@ -1,36 +1,38 @@
-﻿字段,含义,取值/说明
-date,营业日期,2024-03-01 至 2024-08-27
-split,时间划分,train/val/test 前120/30/30天
-store_id,门店编号,S1/S2
-sku_id,商品编码,8 个 SKU
-sku_name,商品名称,中文名
-category,品类,面包/酥点/三明治/蛋糕
-shelf_life_hours,总保质期(小时),8-48
-slot_id,决策时段,1-7，每段 2 小时
-slot_start/slot_end,时段起止钟点,07:00-21:00
-weekday,星期,1=周一
-is_weekend,周末标记,0/1
-weather,天气,sunny/cloudy/rainy
-temperature_c,气温(摄氏度),月均+噪声
-list_price,原价(元),价签价
-unit_cost,单位成本(元),原价×成本率
-discount_rate,折扣率(动作),1.0/0.9/.../0.4
-price,成交价(元),原价×折扣，保留1位
-action_valid,动作是否有效,缺货时段为0
-inventory_start,时段初库存(件),含当段将过期部分
-shelf_life_remaining_h,剩余保质期(小时),时段初计
-expired_units,当段过期下架(件),硬约束
-demand_mean_latent,需求期望(件),仿真真值，仅诊断
-demand_realized,潜在需求(件),未截断
-units_sold,实际销量(件),"min(需求,可售)"
-lost_sales,缺货损失(件),需求-可售
-ending_inventory,时段末库存(件),结转下段
-waste_units,当段报废(件),过期+日末剩余
-revenue,当段收入(元),price×units_sold
-cogs,售出成本(元),unit_cost×units_sold
-waste_cost,报废成本(元),unit_cost×waste_units
-profit,当段利润(元),收入-售出成本-报废成本
-stockout_flag,售罄标记,可售>0 且末库存=0
-censored_flag,需求截断标记,需求>可售
-demand_forecast,需求预测(件),同SKU同时段前7日均值
-action_prob,行为策略概率,含15%探索
+﻿字段,含义,取值/说明,用途
+date,营业日期,2024-03-01 至 2024-08-27,索引
+split,时间划分,train/val/test 前120/30/30天,划分
+store_id,门店编号,S1/S2,键
+sku_id,商品编码,8 个 SKU,键
+sku_name,商品名称,中文名,展示
+category,品类,面包/酥点/三明治/蛋糕,分组
+shelf_life_hours,总保质期(小时),8-48,状态
+slot_id,决策时段,1-7，每段 2 小时,状态
+slot_start/slot_end,时段起止钟点,07:00-21:00,展示
+weekday,星期,1=周一,状态
+is_weekend,周末标记,0/1,状态
+weather,天气,sunny/cloudy/rainy,状态
+temperature_c,气温(摄氏度),月均+噪声；不参与需求生成,展示
+list_price,原价(元),价签价,状态
+unit_cost,单位成本(元),原价×成本率,参数
+discount_rate,折扣率(动作),1.0/0.9/.../0.4,动作
+price,成交价(元),原价×折扣，保留1位,动作结果
+action_valid,动作是否有效,无可售库存的时段为0（含空库存与到期整批下架）,掩码
+inventory_start,时段初库存(件),含当段将过期部分,状态
+shelf_life_remaining_h,剩余保质期(小时),"时段初计；单批次下由(SKU,时段)决定",状态
+expired_units,当段过期下架(件),硬约束,诊断
+demand_mean_latent,需求期望(件),仅在决策时段取值；过期时段记0,仅诊断，禁止作特征
+demand_realized,潜在需求(件),未截断,仅诊断/评估，禁止作特征
+units_sold,实际销量(件),"min(需求,可售)",标签
+lost_sales,缺货损失(件),需求-可售,仅评估，禁止作特征
+ending_inventory,时段末库存(件),结转下段,状态
+waste_units,当段报废(件),过期+日末剩余,诊断
+revenue,当段收入(元),price×units_sold,结果
+cogs,售出成本(元),unit_cost×units_sold,结果
+waste_cost,报废成本(元),unit_cost×waste_units,结果
+profit,当段利润(元),收入-售出成本-报废成本,结果
+stockout_flag,售罄标记,可售>0 且末库存=0,诊断
+censored_flag,需求截断标记,需求>可售,诊断
+demand_forecast,需求预测(件),决策前可得；前日扩展均值，首日用先验,状态特征
+action_prob,行为策略概率,含15%探索，可行档归一,评估
+heuristic_action,启发式档位,0-6；-1表示无决策,评估
+daily_shock,当日共同需求冲击,对数正态，不可观测异质性,仅评估
