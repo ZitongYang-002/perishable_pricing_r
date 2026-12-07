@@ -1,0 +1,62 @@
+{
+  "date": "2024-07-29",
+  "store": "S1",
+  "sku": "BAG",
+  "slot": 2,
+  "inventory": 36,
+  "cost": 2.72,
+  "list_price": 8.0,
+  "actual_discount": 1.0,
+  "actual_demand": 10,
+  "candidates": [
+    {
+      "discount": 1.0,
+      "gbm": 13.39,
+      "knn": 10.92,
+      "profit_gbm": 70.71,
+      "profit_knn": 57.66
+    },
+    {
+      "discount": 0.9,
+      "gbm": 15.47,
+      "knn": 10.86,
+      "profit_gbm": 69.31,
+      "profit_knn": 48.65
+    },
+    {
+      "discount": 0.8,
+      "gbm": 18.82,
+      "knn": 10.02,
+      "profit_gbm": 69.27,
+      "profit_knn": 36.87
+    },
+    {
+      "discount": 0.7,
+      "gbm": 21.54,
+      "knn": 10.36,
+      "profit_gbm": 62.04,
+      "profit_knn": 29.84
+    },
+    {
+      "discount": 0.6,
+      "gbm": 26.02,
+      "knn": 14.26,
+      "profit_gbm": 54.12,
+      "profit_knn": 29.66
+    },
+    {
+      "discount": 0.5,
+      "gbm": 33.29,
+      "knn": 19.62,
+      "profit_gbm": 42.61,
+      "profit_knn": 25.11
+    },
+    {
+      "discount": 0.4,
+      "gbm": 61.36,
+      "knn": 23.26,
+      "profit_gbm": 29.46,
+      "profit_knn": 11.16
+    }
+  ]
+}

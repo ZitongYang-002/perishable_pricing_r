@@ -1,7 +1,6 @@
-This is XeTeX, Version 3.141592653-2.6-0.999997 (TeX Live 2025) (preloaded format=xelatex 2026.1.14)  7 DEC 2026 11:15
+This is XeTeX, Version 3.141592653-2.6-0.999997 (TeX Live 2025) (preloaded format=xelatex 2026.1.14)  7 DEC 2026 22:02
 entering extended mode
  restricted \write18 enabled.
- file:line:error style messages enabled.
  %&-line parsing enabled.
 **main.tex
 (./main.tex
@@ -719,10 +718,6 @@ Package fontspec Info:
 [3]
 
 [4]
-Underfull \hbox (badness 3058) in paragraph at lines 172--172
-[]|\TU/SimSun(0)/m/n/10 树 数、|  叶 子 数、|
- []
-
 File: ../figures/fig2_pred.png Graphic file (type bmp)
 <../figures/fig2_pred.png>
 
@@ -739,22 +734,34 @@ File: ../figures/fig2_sku.png Graphic file (type bmp)
 [8]
 
 [9]
+Underfull \hbox (badness 10000) in paragraph at lines 380--381
+[]|\TU/lmtt/m/n/10 src2/data.py\TU/SimSun(0)/m/n/10 、| \TU/lmtt/m/n/10 models.p
+y\TU/SimSun(0)/m/n/10 、|
+ []
 
-[10] (./main.aux)
+LaTeX Font Info:    Font shape `TU/lmtt/bx/n' in size <10.95> not available
+(Font)              Font shape `TU/lmtt/b/n' tried instead on input line 390.
+
+
+[10]
+
+[11]
+
+[12] (./main.aux)
  ***********
 LaTeX2e <2024-11-01> patch level 2
 L3 programming layer <2022/07/14>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 9C9C96CA1A69FC7A8258CAEF9E8CEA11;3237.
+(rerunfilecheck)             Checksum: A24A20E1835D62353A381D34E6590042;3989.
  ) 
 Here is how much of TeX's memory you used:
- 18154 strings out of 475796
- 405232 string characters out of 5773193
- 804167 words of memory out of 5000000
- 40828 multiletter control sequences out of 15000+600000
- 570628 words of font info for 121 fonts, out of 8000000 for 9000
+ 18082 strings out of 475796
+ 400805 string characters out of 5773193
+ 801311 words of memory out of 5000000
+ 40758 multiletter control sequences out of 15000+600000
+ 569099 words of font info for 117 fonts, out of 8000000 for 9000
  36 hyphenation exceptions out of 8191
- 93i,12n,111p,586b,479s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 93i,10n,111p,626b,481s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
-Output written on main.pdf (10 pages).
+Output written on main.pdf (12 pages).

@@ -1,5 +1,9 @@
 # 阶段 A：仓库审查报告
 
+> 更新（2026-12-07）：本报告是阶段 A 的快照。此后 `src2/` 已实现分割、核、KNN、GBM 与定价回放，
+> 审查中“尚未实现”的条目不再成立；当前实现状态与结果以 `README.md`、`experiments2/changes.md` 和
+> `paper2/main.pdf` 为准。
+
 审查对象：`github.com/aiqidong812/perishable_pricing`（default branch `main`）
 最新提交：`daadefe439`，2026-12-02，提交信息“docs: 补第四节假设空间/优化策略/学习算法，同步复算后的正文数字”
 审查方式：GitHub Trees API 取文件树；逐文件读源码；用本地数据重算关键统计；比对仓库版与本地版差异。

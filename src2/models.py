@@ -102,3 +102,40 @@ class KNN:
 
     def predict(self, X, **kw):
         return np.clip(self.model.predict(X), 0, None)
+
+
+class BlockKNN:
+    """KNN inside (sku, slot) blocks, distance only on discount and inventory."""
+
+    def __init__(self, k=20, block=("sku_id", "slot_id"), cols=(1, 2)):
+        self.k = k
+        self.block = list(block)
+        self.cols = list(cols)
+        self.store = {}
+        self.block_mean = {}
+        self.global_mean = 0.0
+
+    def fit(self, X, y, df):
+        self.global_mean = float(np.mean(y))
+        sub = X[:, self.cols]
+        d = df[self.block].astype(str).agg("|".join, axis=1).values
+        for b in np.unique(d):
+            m = d == b
+            self.store[b] = (sub[m], np.asarray(y, float)[m])
+            self.block_mean[b] = float(np.mean(y[m]))
+        return self
+
+    def predict(self, X, df):
+        sub = X[:, self.cols]
+        d = df[self.block].astype(str).agg("|".join, axis=1).values
+        out = np.empty(len(df))
+        for i, b in enumerate(d):
+            if b not in self.store:
+                out[i] = self.global_mean
+                continue
+            xs, ys = self.store[b]
+            dist = np.sum((xs - sub[i]) ** 2, axis=1)
+            k = min(self.k, len(ys))
+            idx = np.argpartition(dist, k - 1)[:k]
+            out[i] = float(np.mean(ys[idx]))
+        return np.clip(out, 0, None)

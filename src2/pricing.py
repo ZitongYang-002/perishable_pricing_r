@@ -1,140 +1,161 @@
-"""Stage E: myopic pricing replay with common random numbers, five policies."""
+"""Pricing replay with state-consistent features, full seven slots, common random numbers."""
 from __future__ import annotations
 
 import json
-import os
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from scipy.stats import nbinom
 
-from data import LABEL, NUM, build_matrices, load, split_frames
+from data import CAT, LABEL, NUM, ROOT, build_matrices, fit_encoder, load_all, load_valid_decisions, split_frames, transform
 from models import GlobalGBM, KNN, KernelNW, Partition
 
-OUT = "perishable_pricing/experiments2"
-os.makedirs(OUT, exist_ok=True)
-PARAMS = json.load(open("perishable_pricing/data/processed/sim_params.json", encoding="utf-8"))
+OUT = ROOT / "experiments2"
+OUT.mkdir(exist_ok=True)
+PARAMS = json.load(open(ROOT / "data" / "processed" / "sim_params.json", encoding="utf-8"))
+BASE = {s["sku_id"]: s["base_daily_demand"] for s in PARAMS["skus"]}
 EPS = {s["sku_id"]: s["elasticity"] for s in PARAMS["skus"]}
-KAPPA = 0.12
-K_DISP = 12.0
-MARGIN = 0.15
+SHARE = {s["slot_id"]: s["demand_share"] for s in PARAMS["slots"]}
+KAPPA, K_DISP, MARGIN = 0.12, 12.0, 0.15
 DISCOUNTS = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4]
 
-d = load()
-tr, va, te = split_frames(d)
-Xtr, Xva, Xte, _ = build_matrices(tr, va, te)
+allrows = load_all()
+valid = load_valid_decisions()
+tr, va, te = split_frames(valid)
+Xtr, Xva, Xte, names = build_matrices(tr, va, te)
 ytr = tr[LABEL].values
-num_off = Xtr.shape[1] - len(NUM)
-dmu, dsd = float(tr.discount_rate.mean()), float(tr.discount_rate.std(ddof=0))
+num_off = len(names) - len(NUM)
+ohe, sc = fit_encoder(tr)
+mu_d, sd_d = float(sc.mean_[1]), float(sc.scale_[1])
+mu_i, sd_i = float(sc.mean_[2]), float(sc.scale_[2])
 
-# retrain the four selected configurations
+# full test rows (all seven slots) and their feature matrix
+full_test = allrows[allrows.split == "test"].copy().reset_index(drop=True)
+Xfull = transform(full_test, ohe, sc)
+
+# retrain the four model families (configs fixed by validation in run_experiments)
 gbm = GlobalGBM(n_estimators=400, learning_rate=0.05, num_leaves=31).fit(Xtr, ytr)
 knn = KNN(k=20, weights="uniform").fit(Xtr, ytr)
 ker = KernelNW(h=0.4, cols=(num_off + 1, num_off + 2)).fit(Xtr, ytr, tr)
 par = Partition(["sku_id", "slot_id", "discount_bin"]).fit(tr, ytr)
 
 
-def with_discount(X, a):
-    Z = X.copy()
-    Z[:, num_off + 1] = (a - dmu) / dsd
-    return Z
+def price_term(a: float, sku: str) -> float:
+    return (a ** (-EPS[sku])) * (1 + KAPPA * (1 - a))
 
 
-def pred(model, fam, X, df):
-    if fam == "kernel":
-        return model.predict(X, df)
-    if fam == "part":
-        return model.predict(df)
-    return model.predict(X)
+# implied day-store factor from valid rows: latent = factor * base * share * price_term(a_log)
+v = tr.copy()
+v["_pt"] = [price_term(a, s) for a, s in zip(v.discount_rate, v.sku_id)]
+v["_f"] = v[LABEL] / (v.sku_id.map(BASE) * v.slot_id.map(SHARE) * v._pt)
+factor = v.groupby(["date", "store_id"])["_f"].median().to_dict()
+fallback = v.groupby("store_id")["_f"].median().to_dict()
 
 
-def choose(row, Xrow, policy):
+def mu_for(row, a: float, inv: float) -> float:
+    if int(row["action_valid"]) == 1 and float(row["demand_mean_latent"]) > 0:
+        a_log = float(row["discount_rate"])
+        return float(row["demand_mean_latent"]) * price_term(a, row["sku_id"]) / price_term(a_log, row["sku_id"])
+    f = factor.get((row["date"], row["store_id"]), fallback.get(row["store_id"], 1.0))
+    return float(f * BASE[row["sku_id"]] * SHARE[int(row["slot_id"])] * price_term(a, row["sku_id"]))
+
+
+def state(row, idx, inv, a):
+    Z = Xfull[idx].reshape(1, -1).copy()
+    Z[0, num_off + 1] = (a - mu_d) / sd_d
+    Z[0, num_off + 2] = (inv - mu_i) / sd_i
+    dfc = row.to_frame().T.copy()
+    dfc["inventory_start"] = inv
+    dfc["discount_rate"] = a
+    dfc["discount_bin"] = str(pd.cut([a], [-0.01, 0.7, 0.85, 1.01], labels=["deep", "mid", "full"])[0])
+    return Z, dfc
+
+
+def choose(row, idx, inv, policy):
     if policy == "logged":
-        return float(row.discount_rate)
+        return float(row["discount_rate"]) if int(row["action_valid"]) == 1 else 1.0
     if policy == "status_quo":
         return 0.8 if int(row["slot_id"]) >= 6 else 1.0
-    cands = [a for a in DISCOUNTS if round(row.list_price * a, 1) >= row.unit_cost * (1 + MARGIN)]
-    if not cands:
-        return 1.0
     fam = {"myopic_gbm": "gbm", "myopic_knn": "knn",
            "myopic_kernel": "kernel", "myopic_part": "part"}[policy]
     model = {"gbm": gbm, "knn": knn, "kernel": ker, "part": par}[fam]
+    cands = [a for a in DISCOUNTS if round(row["list_price"] * a, 1) >= row["unit_cost"] * (1 + MARGIN)] or [1.0]
     best_a, best_v = 1.0, -1e18
     for a in cands:
-        Xc = with_discount(Xrow.reshape(1, -1), a)
-        dfc = row.to_frame().T.copy()
-        dfc["discount_rate"] = a
-        dfc["discount_bin"] = str(pd.cut([a], [0, 0.7, 0.85, 1.01], labels=["deep", "mid", "full"])[0])
-        mu = float(pred(model, fam, Xc, dfc)[0])
-        v = mu * (round(row.list_price * a, 1) - row.unit_cost)
-        if v > best_v:
-            best_a, best_v = a, v
+        Z, dfc = state(row, idx, inv, a)
+        if fam == "kernel":
+            pred = model.predict(Z, dfc)[0]
+        elif fam == "part":
+            pred = model.predict(dfc)[0]
+        else:
+            pred = model.predict(Z)[0]
+        val = float(pred) * (round(row["list_price"] * a, 1) - row["unit_cost"])
+        if val > best_v:
+            best_a, best_v = a, val
     return best_a
 
 
-test = te.reset_index(drop=True)
-Xtest = Xte
-# common random numbers: one uniform per date-store-sku-slot
-key = test[["date", "store_id", "sku_id", "slot_id"]].astype(str).agg("|".join, axis=1)
-u = pd.Series(np.random.default_rng(7).random(len(test)), index=key).groupby(level=0).first()
+rng = np.random.default_rng(7)
+u = pd.Series(rng.random(len(full_test)),
+              index=full_test[["date", "store_id", "sku_id", "slot_id"]].astype(str).agg("|".join, axis=1)).groupby(level=0).first()
 
 policies = ["logged", "status_quo", "myopic_gbm", "myopic_knn", "myopic_kernel", "myopic_part"]
-out = []
-detail = []
-
+detail, checks = [], []
 for pol in policies:
     profit = rev = 0.0
     sold_u = waste_u = prod_u = 0
-    n_act = n_stock = 0
+    n_dec = n_censor = n_sellout = 0
     disc_sum = 0.0
-    for (date, store, sku), g in test.groupby(["date", "store_id", "sku_id"], sort=False):
+    for (date, store, sku), g in full_test.groupby(["date", "store_id", "sku_id"], sort=False):
         g = g.sort_values("slot_id")
         inv = int(g.iloc[0]["inventory_start"])
-        cost = float(g.iloc[0]["unit_cost"])
-        listp = float(g.iloc[0]["list_price"])
-        eps = EPS[sku]
+        prod_u += inv
+        cost, listp = float(g.iloc[0]["unit_cost"]), float(g.iloc[0]["list_price"])
         for pos, (idx, row) in enumerate(g.iterrows()):
             remain = float(row["shelf_life_remaining_h"])
             expired = inv if remain <= 0 else 0
             avail = inv - expired
             if avail <= 0:
-                out.append({"policy": pol, "profit": -cost * expired})
-                profit -= cost * expired
                 waste_u += expired
                 inv = 0
                 continue
-            a = choose(row, Xtest[idx], pol)
+            a = choose(row, idx, inv, pol)
             price = round(listp * a, 1)
-            a_log = float(row["discount_rate"])
-            latent = float(row["demand_mean_latent"])
-            mu = latent * ((a / a_log) ** (-eps)) * (1 + KAPPA * (1 - a)) / (1 + KAPPA * (1 - a_log))
-            mu = max(mu, 1e-6)
+            mu = max(mu_for(row, a, inv), 1e-6)
             uu = float(u.loc[f"{date}|{store}|{sku}|{row['slot_id']}"])
-            demand = int(nbinom.ppf(uu, K_DISP, K_DISP / (K_DISP + mu)))
-            demand = max(demand, 0)
+            demand = max(int(nbinom.ppf(uu, K_DISP, K_DISP / (K_DISP + mu))), 0)
             sold = min(demand, avail)
             ending = avail - sold
             waste = expired + (ending if pos == len(g) - 1 else 0)
-            p = price * sold - cost * sold - cost * waste
-            profit += p; rev += price * sold
-            sold_u += sold; waste_u += waste
-            prod_u += expired + (0 if pos else inv)
-            n_act += 1
-            n_stock += int(demand > avail)
+            profit += price * sold - cost * sold - cost * waste
+            rev += price * sold
+            sold_u += sold
+            waste_u += waste
+            n_dec += 1
+            n_censor += int(demand > avail)
+            n_sellout += int(ending == 0)
             disc_sum += a
+            if len(checks) < 3:
+                checks.append({"policy": pol, "slot": int(row["slot_id"]), "replay_inv": inv,
+                               "feature_inv": float(state(row, idx, inv, a)[1]["inventory_start"].iloc[0])})
             inv = ending
-    out.append({"policy": pol, "profit": profit})
     detail.append({
         "policy": pol, "profit": round(profit, 1), "revenue": round(rev, 1),
         "margin": round(profit / rev, 4) if rev else None,
-        "units_sold": sold_u, "units_waste": waste_u, "waste_rate": round(waste_u / max(prod_u, 1), 4),
-        "stockout_rate": round(n_stock / max(n_act, 1), 4),
-        "mean_discount": round(disc_sum / max(n_act, 1), 4),
-        "n_decisions": n_act,
+        "units_sold": sold_u, "units_waste": waste_u,
+        "waste_rate": round(waste_u / max(prod_u, 1), 4),
+        "censor_rate": round(n_censor / max(n_dec, 1), 4),
+        "sellout_rate": round(n_sellout / max(n_dec, 1), 4),
+        "mean_discount": round(disc_sum / max(n_dec, 1), 4),
+        "n_decisions": n_dec, "n_slots": int(len(full_test)),
+        "units_produced": prod_u,
     })
 
 det = pd.DataFrame(detail)
-det.to_csv(f"{OUT}/pricing_results.csv", index=False, encoding="utf-8-sig")
-pd.DataFrame(out).groupby("policy")["profit"].sum().to_csv(f"{OUT}/pricing_profit.csv", encoding="utf-8-sig")
-json.dump(det.to_dict(orient="records"), open(f"{OUT}/pricing.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+det.to_csv(OUT / "pricing_results.csv", index=False, encoding="utf-8-sig")
+det[["policy", "profit"]].to_csv(OUT / "pricing_profit.csv", index=False, encoding="utf-8-sig")
+json.dump({"results": det.to_dict(orient="records"), "checks": checks},
+          open(OUT / "pricing.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 print(det.to_string(index=False))
+print("\nstate-feature checks:", checks)
