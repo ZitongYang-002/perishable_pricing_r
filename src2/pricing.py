@@ -7,6 +7,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.stats import nbinom
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from data import CAT, LABEL, NUM, ROOT, build_matrices, fit_encoder, load_all, load_valid_decisions, split_frames, transform
 from models import GlobalGBM, KNN, KernelNW, Partition
@@ -34,10 +36,20 @@ mu_i, sd_i = float(sc.mean_[2]), float(sc.scale_[2])
 full_test = allrows[allrows.split == "test"].copy().reset_index(drop=True)
 Xfull = transform(full_test, ohe, sc)
 
-# retrain the four model families (configs fixed by validation in run_experiments)
+# retrain the four model families with the validation-selected configurations
 gbm = GlobalGBM(n_estimators=400, learning_rate=0.05, num_leaves=31).fit(Xtr, ytr)
-knn = KNN(k=20, weights="uniform").fit(Xtr, ytr)
-ker = KernelNW(h=0.4, cols=(num_off + 1, num_off + 2)).fit(Xtr, ytr, tr)
+CAT2 = ["store_id", "sku_id", "slot_key", "weekday_key", "weather"]
+NUM2 = ["list_price", "discount_rate", "inventory_start"]
+ohe2 = OneHotEncoder(handle_unknown="ignore", sparse_output=False).fit(tr[CAT2])
+sc2 = StandardScaler().fit(tr[NUM2].astype(float))
+
+
+def x2(df):
+    return np.hstack([ohe2.transform(df[CAT2]), sc2.transform(df[NUM2].astype(float))])
+
+
+knn = KNeighborsRegressor(n_neighbors=50, weights="uniform", n_jobs=-1).fit(x2(tr), ytr)
+ker = KernelNW(h=0.6, cols=(num_off + 1, num_off + 2)).fit(Xtr, ytr, tr)
 par = Partition(["sku_id", "slot_id", "discount_bin"]).fit(tr, ytr)
 
 
@@ -84,7 +96,9 @@ def choose(row, idx, inv, avail, policy):
     best_a, best_v = 1.0, -1e18
     for a in cands:
         Z, dfc = state(row, idx, inv, a)
-        if fam == "kernel":
+        if fam == "knn":
+            pred = knn.predict(x2(dfc))[0]
+        elif fam == "kernel":
             pred = model.predict(Z, dfc)[0]
         elif fam == "part":
             pred = model.predict(dfc)[0]

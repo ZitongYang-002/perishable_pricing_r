@@ -1,6 +1,7 @@
 """Minimal regression tests for the assignment-2 pipeline."""
 from __future__ import annotations
 
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -65,6 +66,22 @@ class TestReplayOutputs(unittest.TestCase):
         df = pd.read_csv(p)
         close = (df.margin - df.profit / df.revenue).abs() < 1e-3
         self.assertTrue(close.all())
+
+    def test_replay_feature_matches_inventory(self):
+        p = ROOT / "experiments2" / "pricing.json"
+        if not p.exists():
+            self.skipTest("pricing.json not generated")
+        js = json.loads(p.read_text(encoding="utf-8"))
+        for c in js.get("checks", []):
+            self.assertEqual(c["replay_inv"], c["feature_inv"])
+
+    def test_policies_cover_same_horizon(self):
+        p = ROOT / "experiments2" / "pricing_results.csv"
+        if not p.exists():
+            self.skipTest("pricing_results.csv not generated")
+        df = pd.read_csv(p)
+        self.assertEqual(df.n_slots.nunique(), 1)
+        self.assertEqual(int(df.n_slots.iloc[0]), 3360)
 
 
 if __name__ == "__main__":

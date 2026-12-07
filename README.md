@@ -178,7 +178,7 @@ cd paper2; xelatex main.tex; xelatex main.tex
 主要结果：全局 GBM 测试 MAE 2.399、WAPE 43.67%；KNN（26 维，k=50）2.455；核估计（h=0.6）2.499；分割估计 2.694。
 30 天小样本时 KNN 2.571 低于 GBM 2.598，但只适用于同门店同 SKU。按营业日配对 bootstrap，GBM−KNN 的 MAE 差
 −0.059，95% 区间 [−0.121, 0.008] 跨 0，不能宣称显著。
-修复后的定价回放覆盖完整 7 个时段：现状 8 折 73,220 元最高，行为策略 68,192 元，短视 KNN 64,211 元，短视 GBM 60,135 元。
+修复后的定价回放覆盖完整 7 个时段：现状 8 折 73,263 元最高，短视 KNN 69,079 元，行为策略 68,168 元，短视 GBM 63,488 元。
 预测更准的 GBM 反而少赚，说明预测精度不等于决策质量。旧结果、旧口径与新结果的逐项对照见
 `perishable_pricing/experiments2/changes.md`，旧文件在 `perishable_pricing/experiments2/archive/`。
 
