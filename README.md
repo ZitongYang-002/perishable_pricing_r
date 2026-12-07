@@ -167,13 +167,12 @@ xelatex main.tex                                       # 第二遍解析交叉�
 - `experiments2/`：全部结果 CSV/JSON 与图表
 - `reports/audit_report.md`、`reports/feature_audit.md`、`reports/research_design.md`：阶段 A/B 审查与设计
 
-运行：
+运行（在仓库根目录，脚本内部用绝对路径定位项目）：
 
 ```powershell
-python perishable_pricing/src2/run_experiments.py
-python perishable_pricing/src2/pricing.py
-python perishable_pricing/src2/figures.py
-cd perishable_pricing/paper2; xelatex main.tex; xelatex main.tex
+pip install -r requirements.txt
+python src2/run_all.py
+cd paper2; xelatex main.tex; xelatex main.tex
 ```
 
 主要结果：全局 GBM 测试 MAE 2.399、WAPE 43.67%；KNN（26 维，k=50）2.455；核估计（h=0.6）2.499；分割估计 2.694。

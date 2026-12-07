@@ -43,5 +43,29 @@ class TestPartition(unittest.TestCase):
         self.assertAlmostEqual(out[1], 16 / 3, places=5)  # parent 'z' missing -> global mean
 
 
+class TestReplayOutputs(unittest.TestCase):
+    def test_test_split_covers_seven_slots(self):
+        d = load_all()
+        te = d[d.split == "test"]
+        self.assertEqual(len(te), 2 * 8 * 30 * 7)
+        self.assertEqual(te.groupby(["date", "store_id", "sku_id"]).size().nunique(), 1)
+
+    def test_all_policies_share_slot_count(self):
+        p = ROOT / "experiments2" / "pricing_results.csv"
+        if not p.exists():
+            self.skipTest("pricing_results.csv not generated")
+        df = pd.read_csv(p)
+        self.assertEqual(df.n_slots.nunique(), 1)
+        self.assertTrue((df.censor_rate <= 1).all() and (df.sellout_rate <= 1).all())
+
+    def test_profit_margin_identity(self):
+        p = ROOT / "experiments2" / "pricing_results.csv"
+        if not p.exists():
+            self.skipTest("pricing_results.csv not generated")
+        df = pd.read_csv(p)
+        close = (df.margin - df.profit / df.revenue).abs() < 1e-3
+        self.assertTrue(close.all())
+
+
 if __name__ == "__main__":
     unittest.main()

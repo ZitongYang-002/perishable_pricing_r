@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-STEPS = ["run_experiments.py", "pricing.py", "figures.py"]
+STEPS = ["run_experiments.py", "pricing.py", "example.py", "figures.py"]
 
 for step in STEPS:
     print(f"\n=== {step} ===", flush=True)

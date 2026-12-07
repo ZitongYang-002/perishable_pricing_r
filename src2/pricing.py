@@ -45,10 +45,10 @@ def price_term(a: float, sku: str) -> float:
     return (a ** (-EPS[sku])) * (1 + KAPPA * (1 - a))
 
 
-# implied day-store factor from valid rows: latent = factor * base * share * price_term(a_log)
-v = tr.copy()
+# implied day-store factor from all valid rows (train/val/test), using conditional means
+v = valid.copy()
 v["_pt"] = [price_term(a, s) for a, s in zip(v.discount_rate, v.sku_id)]
-v["_f"] = v[LABEL] / (v.sku_id.map(BASE) * v.slot_id.map(SHARE) * v._pt)
+v["_f"] = v["demand_mean_latent"] / (v.sku_id.map(BASE) * v.slot_id.map(SHARE) * v._pt)
 factor = v.groupby(["date", "store_id"])["_f"].median().to_dict()
 fallback = v.groupby("store_id")["_f"].median().to_dict()
 
@@ -72,7 +72,7 @@ def state(row, idx, inv, a):
     return Z, dfc
 
 
-def choose(row, idx, inv, policy):
+def choose(row, idx, inv, avail, policy):
     if policy == "logged":
         return float(row["discount_rate"]) if int(row["action_valid"]) == 1 else 1.0
     if policy == "status_quo":
@@ -90,7 +90,7 @@ def choose(row, idx, inv, policy):
             pred = model.predict(dfc)[0]
         else:
             pred = model.predict(Z)[0]
-        val = float(pred) * (round(row["list_price"] * a, 1) - row["unit_cost"])
+        val = min(float(pred), avail) * (round(row["list_price"] * a, 1) - row["unit_cost"])
         if val > best_v:
             best_a, best_v = a, val
     return best_a
@@ -102,10 +102,11 @@ u = pd.Series(rng.random(len(full_test)),
 
 policies = ["logged", "status_quo", "myopic_gbm", "myopic_knn", "myopic_kernel", "myopic_part"]
 detail, checks = [], []
+inv_min, inv_max = float(tr.inventory_start.min()), float(tr.inventory_start.max())
 for pol in policies:
     profit = rev = 0.0
     sold_u = waste_u = prod_u = 0
-    n_dec = n_censor = n_sellout = 0
+    n_dec = n_censor = n_sellout = n_ood = 0
     disc_sum = 0.0
     for (date, store, sku), g in full_test.groupby(["date", "store_id", "sku_id"], sort=False):
         g = g.sort_values("slot_id")
@@ -120,7 +121,7 @@ for pol in policies:
                 waste_u += expired
                 inv = 0
                 continue
-            a = choose(row, idx, inv, pol)
+            a = choose(row, idx, inv, avail, pol)
             price = round(listp * a, 1)
             mu = max(mu_for(row, a, inv), 1e-6)
             uu = float(u.loc[f"{date}|{store}|{sku}|{row['slot_id']}"])
@@ -133,6 +134,7 @@ for pol in policies:
             sold_u += sold
             waste_u += waste
             n_dec += 1
+            n_ood += int(inv < inv_min or inv > inv_max)
             n_censor += int(demand > avail)
             n_sellout += int(ending == 0)
             disc_sum += a
@@ -145,8 +147,9 @@ for pol in policies:
         "margin": round(profit / rev, 4) if rev else None,
         "units_sold": sold_u, "units_waste": waste_u,
         "waste_rate": round(waste_u / max(prod_u, 1), 4),
-        "censor_rate": round(n_censor / max(n_dec, 1), 4),
-        "sellout_rate": round(n_sellout / max(n_dec, 1), 4),
+        "censor_rate": round(n_censor / max(len(full_test), 1), 4),
+        "sellout_rate": round(n_sellout / max(len(full_test), 1), 4),
+        "ood_inv_share": round(n_ood / max(n_dec, 1), 4),
         "mean_discount": round(disc_sum / max(n_dec, 1), 4),
         "n_decisions": n_dec, "n_slots": int(len(full_test)),
         "units_produced": prod_u,

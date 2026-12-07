@@ -46,9 +46,9 @@ $$\hat D = f(\text{store}, \text{sku}, \text{slot}, \text{weekday}, \text{weathe
 - **假设空间**：局部加权平均 $f(x)=\sum_i w_i(x)y_i$，$w_i(x)\propto K\!\left(\frac{x-x_i}{h}\right)$。
 - **优化策略**：在 $x$ 的邻域内最小化加权平方损失，权重由核函数给定。
 - **学习算法**：解析解（加权平均），无需迭代。
-- 实现：数值特征（`discount_rate`、`demand_forecast`、`inventory_start`）标准化后用高斯核
+- 实现：块内只用 `discount_rate` 与 `inventory_start` 两维标准化特征，用高斯核
   $K(u)=\exp(-\|u\|^2/2)$；类别维度按“同 SKU、同时段”分块，块内再做核加权，避免高维距离失真。
-- 带宽 $h\in\{0.05,0.1,0.2,0.4,0.8\}$（标准化尺度），验证集选优；带宽过小会出现空邻域，回退到块均值。
+- 带宽 $h\in\{0.4,0.6,0.8,1.0,1.2,1.5\}$（标准化尺度），验证集选优；带宽过小会出现空邻域，回退到块均值。当前选定 $h=0.6$。
 
 ### 3.4 KNN
 

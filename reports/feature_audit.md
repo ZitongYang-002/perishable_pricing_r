@@ -45,10 +45,10 @@
 
 ## 3. 允许进入模型的特征集
 
-**主特征集（M1）**：`store_id, sku_id, category, slot_id, weekday, is_weekend, weather, list_price,
-discount_rate, inventory_start, shelf_life_remaining_h`
+**主特征集（M1，与 `src2/data.py` 的 `CAT`/`NUM` 一致）**：`store_id, sku_id, category, slot_id,
+weekday, weather, list_price, discount_rate, inventory_start, shelf_life_remaining_h`。
 
-**扩展特征集（M2）**：M1 + `demand_forecast`
+`demand_forecast` 当前未进入任何模型；它由截断销量构造，作为未来消融候选保留，不作为主特征。
 
 **禁止**：`demand_mean_latent, daily_shock, demand_realized, units_sold, lost_sales, waste_units,
 ending_inventory, revenue, cogs, waste_cost, profit, stockout_flag, censored_flag, action_prob,

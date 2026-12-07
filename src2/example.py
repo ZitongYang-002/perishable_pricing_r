@@ -1,14 +1,14 @@
-"""Extract one worked pricing example (predictions at seven discounts)."""
+"""One worked example with the same 26-dim KNN configuration as the main table."""
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import numpy as np
-import pandas as pd
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from data import CAT, LABEL, NUM, ROOT, build_matrices, fit_encoder, load_valid_decisions, split_frames
-from models import GlobalGBM, KNN
+from data import LABEL, NUM, ROOT, build_matrices, fit_encoder, load_valid_decisions, split_frames
+from models import GlobalGBM
 
 OUT = ROOT / "experiments2"
 d = load_valid_decisions()
@@ -17,23 +17,37 @@ Xtr, Xva, Xte, names = build_matrices(tr, va, te)
 num_off = len(names) - len(NUM)
 ohe, sc = fit_encoder(tr)
 mu_d, sd_d = float(sc.mean_[1]), float(sc.scale_[1])
+
 gbm = GlobalGBM(n_estimators=400, learning_rate=0.05, num_leaves=31).fit(Xtr, tr[LABEL].values)
-knn = KNN(k=50, weights="uniform").fit(Xtr, tr[LABEL].values)
+
+CAT2 = ["store_id", "sku_id", "slot_key", "weekday_key", "weather"]
+NUM2 = ["list_price", "discount_rate", "inventory_start"]
+ohe2 = OneHotEncoder(handle_unknown="ignore", sparse_output=False).fit(tr[CAT2])
+sc2 = StandardScaler().fit(tr[NUM2].astype(float))
+
+
+def x2(df):
+    return np.hstack([ohe2.transform(df[CAT2]), sc2.transform(df[NUM2].astype(float))])
+
+
+knn = KNeighborsRegressor(n_neighbors=50, weights="uniform", n_jobs=-1).fit(x2(tr), tr[LABEL].values)
 
 row = te[(te.sku_id == "BAG") & (te.slot_id == 2) & (te.store_id == "S1")].iloc[0]
 idx = te.index.get_loc(row.name)
-cands = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4]
 out = []
-for a in cands:
+for a in [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4]:
     Z = Xte[idx].reshape(1, -1).copy()
     Z[0, num_off + 1] = (a - mu_d) / sd_d
-    out.append({"discount": a, "gbm": round(float(gbm.predict(Z)[0]), 2),
-                "knn": round(float(knn.predict(Z)[0]), 2),
-                "profit_gbm": round(float(gbm.predict(Z)[0]) * (row.list_price * a - row.unit_cost), 2),
-                "profit_knn": round(float(knn.predict(Z)[0]) * (row.list_price * a - row.unit_cost), 2)})
+    dfc = row.to_frame().T.copy()
+    dfc["discount_rate"] = a
+    pg = float(gbm.predict(Z)[0])
+    pk = float(knn.predict(x2(dfc))[0])
+    price = round(row.list_price * a, 1)
+    out.append({"discount": a, "gbm": round(pg, 2), "knn": round(pk, 2),
+                "profit_gbm": round(min(pg, row.inventory_start) * (price - row.unit_cost), 2),
+                "profit_knn": round(min(pk, row.inventory_start) * (price - row.unit_cost), 2)})
 res = {"date": str(row.date), "store": row.store_id, "sku": row.sku_id, "slot": int(row.slot_id),
        "inventory": int(row.inventory_start), "cost": float(row.unit_cost), "list_price": float(row.list_price),
-       "actual_discount": float(row.discount_rate), "actual_demand": int(row.demand_realized),
-       "candidates": out}
+       "model_note": "KNN = 26-dim, k=50 (same as main table)", "candidates": out}
 json.dump(res, open(OUT / "mechanism_example.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 print(json.dumps(res, ensure_ascii=False, indent=2))

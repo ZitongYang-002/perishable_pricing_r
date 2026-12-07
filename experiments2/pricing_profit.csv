@@ -1,7 +1,7 @@
 ﻿policy,profit
-logged,68191.9
-status_quo,73220.0
-myopic_gbm,60135.0
-myopic_knn,64211.3
-myopic_kernel,57847.6
-myopic_part,56148.5
+logged,68167.7
+status_quo,73263.3
+myopic_gbm,63487.6
+myopic_knn,66249.7
+myopic_kernel,61839.6
+myopic_part,62743.5
