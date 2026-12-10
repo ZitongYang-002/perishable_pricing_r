@@ -33,7 +33,7 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\itshape 董艾祺 等}
+\fancyhead[L]{\footnotesize\itshape 机器学习2}
 \fancyhead[R]{\footnotesize\itshape 基于局部化需求估计的烘焙鲜品需求预测与动态定价研究}
 \fancyfoot[C]{\footnotesize\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
@@ -374,27 +374,6 @@ KNN-block（两维分块） & 2 & 20 & 2.568 & 2.496 \\
 \subsection{基于晚市库存分布的分档规则与组内核验修订}
 
 \rev{为构造具备数据依据的可执行定价规则，我们统计了测试期各时段初的剩余库存率（$I_{i,t}/I_{i,1}$）分布：第 1--3 时段（07--13 时）中位数均高于 0.62；进入第 6 时段（17--19 时），均值降至 0.200、中位数 0.164、75\% 分位 0.366；第 7 时段（19--21 时）中位数降至 0.000、75\% 分位 0.244。据此，表~\ref{tab:rules} 设定 07--17 时锁原价、17--21 时按剩余库存率 0.2 与 0.4 分三档的清仓规则，高库存对应更深折扣。回放结果表明（表~\ref{tab:pricing}），该规则实现 71{,}353.4 元的最高累计利润，较现状 8 折基线增加 1{,}793.8 元，较晚市护栏 + GBM 增加 1{,}621.5 元，同时将报废率由 19.12\% 降至 16.03\%。其优势源于在第 6 时段即依据剩余库存率引入闭店清仓梯度，而晚市护栏 + GBM 在第 6 时段仍按单期贪心选档，未计入第 7 时段的剩余时间压力。}
-
-{\color{revred}\input{tab_rules.tex}}
-
-\rev{本作业在建模与撰写期间经过四轮组内交叉核验，四位组员分别针对回放记账、指标与选参口径、反常机制排查以及业务规则校验提出修订意见，核心核验过程汇总于表~\ref{tab:review}。}
-
-\begin{table}[!htbp]
-\centering
-\caption{\rev{组内交叉核验与迭代修订记录}}
-\label{tab:review}
-\footnotesize\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}X@{}}
-\toprule
-轮次与核验人 & 发现的问题与分歧 & 核验过程与数据证据 & 修订措施与结果变化 \\
-\midrule
-\rev{第一轮（董艾祺）} & \rev{回放库存特征与策略轨迹脱节；日内过期分支漏扣成本导致总成本不守恒} & \rev{核对式~\eqref{eq:conservation} 时发现各策略隐含总成本相差 3{,}333.4 元，定位至 \texttt{pricing.py} 过期跳过分支漏扣 $c_i e_{i,t}$} & \rev{改为按实时库存重建特征、补扣日内过期成本，并在 \texttt{test\_pipeline.py} 新增成本守恒断言；修正后四种全天短视策略全部低于日志行为策略。} \\
-\rev{第二轮（袁颢珂）} & \rev{初版指标体系过散（含五维度权重表），且按测试集选定 KNN 参数存在泄露风险} & \rev{对比验证集与测试集排名，确认 KNN-26（$k=50$）与核估计（$h=0.6$）可在验证集唯一选定} & \rev{删除五维度权重表与重复分表，全文聚焦 MAE 与累计利润两项主指标；严格锁定验证集选参并补充按日配对 bootstrap 检验。} \\
-\rev{第三轮（杨梓彤）} & \rev{全天短视下 GBM 利润低于 KNN 疑似实现错误；初版单时段案例两模型均选原价，机制展示不充分} & \rev{统一回放与主表模型配置后差距仍为 4{,}890 元；核查 4 折样本占比（1.1\%）并筛选出法棍第 4 时段真实分歧样本} & \rev{新增晚市护栏 + GBM/KNN 对照实验，验证消除早午市短视缺陷后 GBM 反超 KNN 1{,}159 元，完善机制证据链。} \\
-\rev{第四轮（李书婷）} & \rev{初版建议折扣表为人工设定，库存率与折扣方向相反，且 13 时降价与正文结论冲突} & \rev{统计测试期各时段剩余库存率分位数，确认晚市 75\% 分位仅 0.37，原 $>0.5$ 分档基本为空} & \rev{重写表~\ref{tab:rules} 为 07--17 锁原价、17--21 按 0.2/0.4 逆向分档并接入回放验证，取得 71{,}353.4 元最高利润。} \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 \section{结论}
 
