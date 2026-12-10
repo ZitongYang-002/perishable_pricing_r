@@ -1,61 +1,63 @@
 {
-  "date": "2024-07-29",
+  "date": "2024-07-30",
   "store": "S1",
   "sku": "BAG",
-  "slot": 2,
-  "inventory": 36,
+  "slot": 4,
+  "inventory": 9,
   "cost": 2.72,
   "list_price": 8.0,
+  "best_discount_gbm": 0.7,
+  "best_discount_knn": 1.0,
   "model_note": "KNN = 26-dim, k=50 (same as main table)",
   "candidates": [
     {
       "discount": 1.0,
-      "gbm": 13.39,
-      "knn": 10.3,
-      "profit_gbm": 70.71,
-      "profit_knn": 54.38
+      "gbm": 3.36,
+      "knn": 4.18,
+      "profit_gbm": 17.72,
+      "profit_knn": 22.07
     },
     {
       "discount": 0.9,
-      "gbm": 15.47,
-      "knn": 10.52,
-      "profit_gbm": 69.31,
-      "profit_knn": 47.13
+      "gbm": 3.63,
+      "knn": 4.78,
+      "profit_gbm": 16.27,
+      "profit_knn": 21.41
     },
     {
       "discount": 0.8,
-      "gbm": 18.82,
-      "knn": 10.14,
-      "profit_gbm": 69.27,
-      "profit_knn": 37.32
+      "gbm": 4.13,
+      "knn": 5.22,
+      "profit_gbm": 15.22,
+      "profit_knn": 19.21
     },
     {
       "discount": 0.7,
-      "gbm": 21.54,
-      "knn": 11.64,
-      "profit_gbm": 62.04,
-      "profit_knn": 33.52
+      "gbm": 7.15,
+      "knn": 6.2,
+      "profit_gbm": 20.59,
+      "profit_knn": 17.86
     },
     {
       "discount": 0.6,
-      "gbm": 26.02,
-      "knn": 16.58,
-      "profit_gbm": 54.12,
-      "profit_knn": 34.49
+      "gbm": 9.75,
+      "knn": 8.46,
+      "profit_gbm": 18.72,
+      "profit_knn": 17.6
     },
     {
       "discount": 0.5,
-      "gbm": 33.29,
-      "knn": 22.76,
-      "profit_gbm": 42.61,
-      "profit_knn": 29.13
+      "gbm": 10.2,
+      "knn": 13.14,
+      "profit_gbm": 11.52,
+      "profit_knn": 11.52
     },
     {
       "discount": 0.4,
-      "gbm": 61.36,
-      "knn": 28.16,
-      "profit_gbm": 17.28,
-      "profit_knn": 13.52
+      "gbm": 21.23,
+      "knn": 15.88,
+      "profit_gbm": 4.32,
+      "profit_knn": 4.32
     }
   ]
 }

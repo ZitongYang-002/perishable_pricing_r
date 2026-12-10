@@ -67,6 +67,15 @@ class TestReplayOutputs(unittest.TestCase):
         close = (df.margin - df.profit / df.revenue).abs() < 1e-3
         self.assertTrue(close.all())
 
+    def test_total_cost_conservation(self):
+        """Under exogenous morning production, revenue - profit must be identical across policies."""
+        p = ROOT / "experiments2" / "pricing_results.csv"
+        if not p.exists():
+            self.skipTest("pricing_results.csv not generated")
+        df = pd.read_csv(p)
+        implied_cost = df.revenue - df.profit
+        self.assertLess(implied_cost.max() - implied_cost.min(), 0.25)
+
     def test_replay_feature_matches_inventory(self):
         p = ROOT / "experiments2" / "pricing.json"
         if not p.exists():

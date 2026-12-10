@@ -84,15 +84,43 @@ def state(row, idx, inv, a):
     return Z, dfc
 
 
-def choose(row, idx, inv, avail, policy):
+def feasible_discounts(row) -> list[float]:
+    return [a for a in DISCOUNTS if round(row["list_price"] * a, 1) >= row["unit_cost"] * (1 + MARGIN)] or [1.0]
+
+
+def choose(row, idx, inv, avail, init_inv, policy):
+    slot = int(row["slot_id"])
+    cands = feasible_discounts(row)
     if policy == "logged":
         return float(row["discount_rate"]) if int(row["action_valid"]) == 1 else 1.0
     if policy == "status_quo":
-        return 0.8 if int(row["slot_id"]) >= 6 else 1.0
-    fam = {"myopic_gbm": "gbm", "myopic_knn": "knn",
-           "myopic_kernel": "kernel", "myopic_part": "part"}[policy]
+        return 0.8 if slot >= 6 else 1.0
+    if policy == "tiered_rule":
+        # Guardrail: hold full price in slots 1-5; clear by remaining inventory ratio in slots 6-7
+        if slot <= 5:
+            return 1.0
+        ratio = inv / max(init_inv, 1)
+        if slot == 6:
+            target = 0.7 if ratio > 0.4 else (0.8 if ratio >= 0.2 else 0.9)
+        else:
+            target = 0.5 if ratio > 0.4 else (0.7 if ratio >= 0.2 else 0.8)
+        # Respect margin floor: pick smallest feasible discount >= target
+        valid_ge = [a for a in cands if a >= target - 1e-9]
+        return min(valid_ge) if valid_ge else min(cands)
+
+    # Guardrail + model policies hold full price in slots 1-5 and use model in slots 6-7
+    if policy in ("guardrail_gbm", "guardrail_knn") and slot <= 5:
+        return 1.0
+
+    fam = {
+        "myopic_gbm": "gbm",
+        "myopic_knn": "knn",
+        "myopic_kernel": "kernel",
+        "myopic_part": "part",
+        "guardrail_gbm": "gbm",
+        "guardrail_knn": "knn",
+    }[policy]
     model = {"gbm": gbm, "knn": knn, "kernel": ker, "part": par}[fam]
-    cands = [a for a in DISCOUNTS if round(row["list_price"] * a, 1) >= row["unit_cost"] * (1 + MARGIN)] or [1.0]
     best_a, best_v = 1.0, -1e18
     for a in cands:
         Z, dfc = state(row, idx, inv, a)
@@ -114,7 +142,17 @@ rng = np.random.default_rng(7)
 u = pd.Series(rng.random(len(full_test)),
               index=full_test[["date", "store_id", "sku_id", "slot_id"]].astype(str).agg("|".join, axis=1)).groupby(level=0).first()
 
-policies = ["logged", "status_quo", "myopic_gbm", "myopic_knn", "myopic_kernel", "myopic_part"]
+policies = [
+    "logged",
+    "status_quo",
+    "tiered_rule",
+    "guardrail_gbm",
+    "guardrail_knn",
+    "myopic_gbm",
+    "myopic_knn",
+    "myopic_kernel",
+    "myopic_part",
+]
 detail, checks = [], []
 inv_min, inv_max = float(tr.inventory_start.min()), float(tr.inventory_start.max())
 for pol in policies:
@@ -124,7 +162,8 @@ for pol in policies:
     disc_sum = 0.0
     for (date, store, sku), g in full_test.groupby(["date", "store_id", "sku_id"], sort=False):
         g = g.sort_values("slot_id")
-        inv = int(g.iloc[0]["inventory_start"])
+        init_inv = int(g.iloc[0]["inventory_start"])
+        inv = init_inv
         prod_u += inv
         cost, listp = float(g.iloc[0]["unit_cost"]), float(g.iloc[0]["list_price"])
         for pos, (idx, row) in enumerate(g.iterrows()):
@@ -133,9 +172,10 @@ for pol in policies:
             avail = inv - expired
             if avail <= 0:
                 waste_u += expired
+                profit -= cost * expired  # Fix: deduct cost of mid-day expired units
                 inv = 0
                 continue
-            a = choose(row, idx, inv, avail, pol)
+            a = choose(row, idx, inv, avail, init_inv, pol)
             price = round(listp * a, 1)
             mu = max(mu_for(row, a, inv), 1e-6)
             uu = float(u.loc[f"{date}|{store}|{sku}|{row['slot_id']}"])
@@ -175,4 +215,6 @@ det[["policy", "profit"]].to_csv(OUT / "pricing_profit.csv", index=False, encodi
 json.dump({"results": det.to_dict(orient="records"), "checks": checks},
           open(OUT / "pricing.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 print(det.to_string(index=False))
+print("\nimplied total cost (revenue - profit):")
+print((det["revenue"] - det["profit"]).round(2).to_list())
 print("\nstate-feature checks:", checks)
