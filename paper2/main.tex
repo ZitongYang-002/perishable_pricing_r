@@ -1,6 +1,6 @@
-\documentclass[10pt,a4paper,twocolumn]{article}
+\documentclass[11pt,a4paper]{article}
 
-\usepackage[a4paper,left=1.55cm,right=1.55cm,top=2.0cm,bottom=2.0cm,columnsep=0.6cm]{geometry}
+\usepackage[a4paper,left=2.2cm,right=2.2cm,top=2.4cm,bottom=2.4cm]{geometry}
 \usepackage{fontspec}
 \usepackage{babel}
 \babelprovide[import, main]{chinese}
@@ -19,8 +19,8 @@
 \definecolor{primary}{RGB}{32,78,118}
 \definecolor{revred}{RGB}{192,38,38}
 
-% 修订标红开关：正式版为 #1；标红审阅版替换为 \textcolor{revred}{#1}（仅标红，不加粗）
-\newcommand{\rev}[1]{#1}
+% 修订标红开关（仅标红、不加粗）：组内审阅期默认开启；定稿提交时改为 \newcommand{\rev}[1]{#1} 即可一键去红
+\newcommand{\rev}[1]{\textcolor{revred}{#1}}
 
 \hypersetup{
   pdftitle={基于局部化需求估计的烘焙鲜品需求预测与动态定价研究},
@@ -34,37 +34,37 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\footnotesize\itshape 董艾祺 等}
-\fancyhead[R]{\footnotesize\itshape 烘焙鲜品局部化需求估计与动态定价}
+\fancyhead[R]{\footnotesize\itshape 基于局部化需求估计的烘焙鲜品需求预测与动态定价研究}
 \fancyfoot[C]{\footnotesize\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\footrulewidth}{0pt}
 
-\captionsetup{font=footnotesize,labelfont=bf,labelsep=quad,skip=3pt}
-\linespread{1.16}
-\setlength{\parskip}{3pt plus 1pt minus 0.5pt}
+\captionsetup{font=small,labelfont=bf,labelsep=quad,skip=4pt}
+\linespread{1.28}
+\setlength{\parskip}{4pt plus 1.5pt minus 1pt}
 \setlength{\emergencystretch}{2em}
-\renewcommand{\arraystretch}{1.08}
+\renewcommand{\arraystretch}{1.12}
 
 \begin{document}
-
-\twocolumn[{
-\begin{@twocolumnfalse}
 \thispagestyle{plain}
-\vspace*{-0.4cm}
+\vspace*{-0.6cm}
 \noindent{\footnotesize\color{primary}机器学习课程研究报告（第二次作业修订版）\hfill 2026 年 12 月}
-\vspace{3pt}\hrule height 0.6pt \vspace{8pt}
+\vspace{3pt}\hrule height 0.6pt \vspace{10pt}
 
 \noindent{\Large\bfseries 基于局部化需求估计的烘焙鲜品需求预测与动态定价研究}\par\vspace{6pt}
-\noindent{\normalsize \rev{董艾祺$^{\text{a}}$，袁颢珂$^{\text{a}}$，杨梓彤$^{\text{a}}$，李书婷$^{\text{a}}$}}\par\vspace{3pt}
-\noindent{\footnotesize\itshape $^{\text{a}}$ 机器学习课程研究小组（项目仓库：\texttt{perishable\_pricing}，分支 \texttt{assignment2}）}\par\vspace{8pt}
+\noindent{\normalsize \rev{董艾祺，袁颢珂，杨梓彤，李书婷}}\par\vspace{8pt}
 
-% REVISION_BANNER_PLACEHOLDER
+% REVISION_BANNER_START
+\noindent\colorbox{revred!7}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{
+\footnotesize\textcolor{revred}{修订审阅说明：正文中标红部分（常规字重、不加粗）为本次相对原版的显著修改与新增内容，供组内审阅讨论；定稿后将导言区 \texttt{\textbackslash rev} 开关置空即可输出无标红正式版。}}}\par\vspace{8pt}
+% REVISION_BANNER_END
 
 \hrule height 0.5pt
 \vspace{6pt}
 \noindent
-\begin{minipage}[t]{0.27\textwidth}
-\footnotesize\textbf{关键词：}\par\vspace{3pt}
+\begin{minipage}[t]{0.23\textwidth}
+\small\textbf{关键词：}\par\vspace{4pt}
+\footnotesize
 局部化估计\\
 分割估计\\
 核估计\\
@@ -74,15 +74,14 @@ K 近邻\\
 时段护栏
 \end{minipage}
 \hfill
-\begin{minipage}[t]{0.70\textwidth}
-\footnotesize\textbf{摘要：}\par\vspace{3pt}
+\begin{minipage}[t]{0.74\textwidth}
+\small\textbf{摘要：}\par\vspace{4pt}
+\footnotesize
 \rev{本文承接第一次作业建立的烘焙鲜品有限期马尔可夫决策框架，考察在引入序贯强化学习之前，以需求预测模型直接驱动单期动态定价的可行性与局限，并比较分割估计、核估计、K 近邻（KNN）三类局部化方法与全局梯度提升树（LightGBM）在预测精度与决策收益上的差异。研究基于 2 家门店、8 个 SKU、180 天、7 个时段的校准仿真日志（有效决策行 16{,}491 条），按时间顺序切分为训练（120 天）、验证（30 天）与测试（30 天），全文聚焦测试集平均绝对误差（MAE）与 30 天回放累计利润两项核心指标。数值结果表明，测试集上 GBM、KNN、核估计与分割估计的 MAE 分别为 2.399、2.455、2.499 与 2.694，GBM 与 KNN 的按日配对 bootstrap 差值 95\% 区间为 $[-0.121, 0.008]$。在保持总制作成本严格守恒的定价回放中，四种全天短视策略的 30 天累计利润介于 6.15 万至 6.66 万元，均低于日志行为策略（6.71 万元）与第 6 时段起 8 折基线（6.96 万元），且全天短视下 GBM（6.18 万元）低于 KNN（6.66 万元）。机制分析表明，全天短视目标忽略了早午市库存的跨期机会成本；GBM 较准确地还原了深折高弹性，促使规则在早午市提前降价，而 KNN 受 4 折样本稀疏（占 1.1\%）影响低估深折弹性，客观上抑制了过早降价。进一步引入“07--17 时维持原价、17--21 时由模型选档”的晚市护栏后，GBM 利润升至 6.97 万元，超过 KNN（6.86 万元）与现状 8 折基线；依据测试集晚市剩余库存率分布设计的分档清仓规则取得 7.14 万元最高利润，同时将报废率由 19.12\% 降至 16.03\%。}
 \end{minipage}
 \vspace{6pt}
 \hrule height 0.5pt
 \vspace{10pt}
-\end{@twocolumnfalse}
-}]
 
 \section{引言}
 
@@ -96,12 +95,18 @@ K 近邻\\
 
 \rev{本文其余部分安排如下：第 2 节给出问题数学表述、核心符号与评价指标；第 3 节介绍四类需求估计方法及其面向本数据的实现设置；第 4 节构造定价回放框架与对照策略；第 5 节报告预测实验、定价回放、单时段分歧案例与组内核验结果；第 6 节总结全文并说明研究边界。}
 
-\begin{table*}[!t]
+\section{问题描述与评价指标}
+
+\subsection{决策过程与总成本守恒性质}
+
+考虑门店单个营业日内的多时段清仓过程，主要符号汇总于表~\ref{tab:notations}。营业时间 07:00--21:00 划分为 7 个两小时时段。每个时段初，系统观察各 SKU 的期初库存 $I_{i,t}$ 与剩余保质期 $\tau_{i,t}$。若 $\tau_{i,t}\le 0$，当期库存立即过期下架，$e_{i,t}=I_{i,t}$；否则 $e_{i,t}=0$，可售库存为 $I_{i,t}-e_{i,t}$。在有可售库存的时段，策略从可行折扣集合 $\mathcal{A}_i=\{a\in\{1.0,0.9,\dots,0.4\}: \bar p_i a\ge 1.15 c_i\}$ 中选择一档折扣 $a_{i,t}$。\rev{按 15\% 的毛利下限约束，蛋糕、三明治、欧包与吐司四个 SKU 的最低可行档位为 0.5（6 档可行），法棍、贝果、可颂与丹麦四个 SKU 的最低可行档位为 0.4（7 档可行）。}
+
+\begin{table}[!htbp]
 \centering
 \caption{\rev{全文主要符号说明}}
 \label{tab:notations}
-\footnotesize
-\begin{tabularx}{\textwidth}{@{}lXlX@{}}
+\small
+\begin{tabularx}{\linewidth}{@{}lXlX@{}}
 \toprule
 符号 & 含义 & 符号 & 含义 \\
 \midrule
@@ -113,13 +118,7 @@ $a_{i,t}$ & 时段 $t$ 选取的折扣档，$a_{i,t}\in\{1.0,0.9,\dots,0.4\}$ & 
 $p_{i,t}$ & 实际售价，$p_{i,t}=\bar p_i a_{i,t}$，满足 $p_{i,t}\ge 1.15 c_i$ & $h, k$ & 核估计的高斯核带宽与 K 近邻的近邻数 \\
 \bottomrule
 \end{tabularx}
-\end{table*}
-
-\section{问题描述与评价指标}
-
-\subsection{决策过程与总成本守恒性质}
-
-考虑门店单个营业日内的多时段清仓过程，主要符号汇总于表~\ref{tab:notations}。营业时间 07:00--21:00 划分为 7 个两小时时段。每个时段初，系统观察各 SKU 的期初库存 $I_{i,t}$ 与剩余保质期 $\tau_{i,t}$。若 $\tau_{i,t}\le 0$，当期库存立即过期下架，$e_{i,t}=I_{i,t}$；否则 $e_{i,t}=0$，可售库存为 $I_{i,t}-e_{i,t}$。在有可售库存的时段，策略从可行折扣集合 $\mathcal{A}_i=\{a\in\{1.0,0.9,\dots,0.4\}: \bar p_i a\ge 1.15 c_i\}$ 中选择一档折扣 $a_{i,t}$。\rev{按 15\% 的毛利下限约束，蛋糕、三明治、欧包与吐司四个 SKU 的最低可行档位为 0.5（6 档可行），法棍、贝果、可颂与丹麦四个 SKU 的最低可行档位为 0.4（7 档可行）。}
+\end{table}
 
 需求 $D_{i,t}$ 在时段内实现后，成交量与下一时段期初库存按如下方程转移：
 \begin{align}
@@ -173,18 +172,18 @@ f(x) = \sum_{j=1}^{n}\frac{K\!\left(\frac{x-x_j}{h}\right)}{\sum_{l=1}^{n}K\!\le
 \centering
 \caption{\rev{四类需求估计方法的核心设置与复杂度对比}}
 \label{tab:algos}
-\footnotesize
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{0.27\linewidth}cX@{}}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{0.25\linewidth}cX@{}}
 \toprule
 模型 & 验证集选定配置 & 预测复杂度 & 实现要点 \\
 \midrule
-分割估计 & $\text{SKU}\times\text{时段}\times\text{折扣箱}$ & $O(1)$ & 空块层级回退 \\
-核估计 & 分块两维，$h=0.6$ & $O(n_b)$ & 块内折扣与库存加权 \\
-K 近邻 & 26 维，$k=50$，均匀 & $O(n)$ & 设三组特征消融 \\
-全局 GBM & LightGBM，叶子 31 & $O(T_d)$ & 跨 SKU/时段共享特征 \\
+分割估计 & $\text{SKU}\times\text{时段}\times\text{折扣箱}$ & $O(1)$ & 单元格均值解析解，空块依次向父块与全局均值回退 \\
+核估计 & 分块两维，$h=0.6$ & $O(n_b)$ & 按 $\text{SKU}\times\text{时段}$ 分块，块内对折扣与库存高斯加权 \\
+K 近邻 & 26 维，$k=50$，均匀 & $O(n)$ & 设置 35 维、26 维与两维分块三组特征消融对照 \\
+全局 GBM & LightGBM，叶子 31 & $O(T_d)$ & 跨 SKU 与时段共享交互特征，带正则化回归树集成 \\
 \bottomrule
 \end{tabularx}
-\par\vspace{2pt}\scriptsize\raggedright
+\par\vspace{3pt}\footnotesize\raggedright
 注：$n$ 为训练样本数，$n_b$ 为单块样本数，$T_d$ 为树数与树深乘积。
 \end{table}
 
@@ -201,8 +200,7 @@ K 近邻 & 26 维，$k=50$，均匀 & $O(n)$ & 设三组特征消融 \\
 \begin{table}[!htbp]
 \centering
 \caption*{\textbf{Algorithm 1}\quad \rev{状态一致的七时段定价回放算法}}
-
-\footnotesize
+\small
 \begin{tabularx}{\linewidth}{@{}X@{}}
 \toprule
 \textbf{输入：}测试期全量 3{,}360 条记录，训练好的需求模型 $\hat D(\cdot)$，策略类型 $\pi$，共享均匀随机数 $u_{i,t}$。\\
@@ -213,7 +211,7 @@ K 近邻 & 26 维，$k=50$，均匀 & $O(n)$ & 设三组特征消融 \\
 3.\ \quad \textbf{for} $t = 1$ \textbf{to} $7$ \textbf{do}\\
 4.\ \qquad $e_{i,t} \leftarrow I_{i,t}\mathbf{1}\{\tau_{i,t}\le 0\}$，$A_{i,t} \leftarrow I_{i,t} - e_{i,t}$；\\
 5.\ \qquad \textbf{if} $A_{i,t} \le 0$ \textbf{then}\\
-6.\ \qquad\quad $W \leftarrow W + e_{i,t}$，$\Pi \leftarrow \Pi - c_i e_{i,t}$，$I_{i,t+1}\leftarrow 0$；\textbf{continue}\\
+6.\ \qquad\quad $W \leftarrow W + e_{i,t}$，\rev{$\Pi \leftarrow \Pi - c_i e_{i,t}$}，$I_{i,t+1}\leftarrow 0$；\textbf{continue}\\
 7.\ \qquad \textbf{end if}\\
 8.\ \qquad 按当前实时库存 $I_{i,t}$ 重建特征，依策略 $\pi$ 在可行集 $\mathcal{A}_i$ 内选定折扣 $a_{i,t}$；\\
 9.\ \qquad 计算 $p_{i,t}=\bar p_i a_{i,t}$ 与反事实均值 $\mu_{i,t}(a_{i,t})$，由 $u_{i,t}$ 经负二项逆变换得 $D_{i,t}$；\\
@@ -229,10 +227,10 @@ K 近邻 & 26 维，$k=50$，均匀 & $O(n)$ & 设三组特征消融 \\
 
 \subsection{对照策略设置}
 
-为分离需求预测精度与定价规则结构各自的作用，本文在算法 1 中同步评估五类共九种策略：
+为分离需求预测精度与定价规则结构各自的作用，本文在 Algorithm 1 中同步评估五类共九种策略：
 
 \begin{enumerate}
-\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
 \item \textbf{日志行为策略（logged）}：沿用日志原始折扣动作（无记录时段取原价），代表数据生成期的历史定价水平。
 \item \textbf{现状固定规则（status\_quo）}：第 1--5 时段（07:00--17:00）维持原价，第 6--7 时段（17:00--21:00）统一执行 8 折。
 \item \textbf{全天短视模型策略（myopic\_*）}：将 GBM、KNN、核估计与分割估计分别接入单期利润最大化规则，在每一时段选取 $a^*=\arg\max_{a\in\mathcal{A}_i}\min\{\hat D(a), A_{i,t}\}(\bar p_i a - c_i)$。
@@ -250,7 +248,7 @@ K 近邻 & 26 维，$k=50$，均匀 & $O(n)$ & 设三组特征消融 \\
 \centering
 \caption{四种需求估计方法的验证集与测试集误差}
 \label{tab:main}
-\footnotesize
+\small
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 模型 & 验证集选定配置 & 验证 MAE & 测试 MAE & 测试 WAPE \\
@@ -261,16 +259,16 @@ KNN & 26 维，$k=50$，均匀 & 2.536 & 2.455 & 44.70\% \\
 分割估计 & $\text{SKU}\times\text{时段}\times\text{折扣箱}$ & 2.735 & 2.694 & 49.04\% \\
 \bottomrule
 \end{tabular}
-\par\vspace{2pt}\scriptsize\raggedright
+\par\vspace{3pt}\footnotesize\raggedright
 注：按 30 个测试营业日配对 bootstrap，GBM 与 KNN 的日均 MAE 差为 $-0.059$，95\% 区间 $[-0.121, 0.008]$。
 \end{table}
 
-\begin{figure*}[!htbp]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.92\textwidth]{../figures/fig2_pred.png}
+\includegraphics[width=\textwidth]{../figures/fig2_pred.png}
 \caption{（a）四种需求估计方法的测试集 MAE；（b）训练天数由 30 天增至 120 天时的测试集 MAE 变化。}
 \label{fig:pred}
-\end{figure*}
+\end{figure}
 
 图~\ref{fig:pred}(b) 展示了训练历史长度从 30 天（2{,}794 条有效样本）增至 120 天（11{,}061 条）时的学习曲线。当训练期仅为 30 天时，KNN 的测试 MAE（2.571）低于 GBM（2.598），核估计与分割估计分别为 2.667 与 2.863；从 60 天（5{,}604 条）起，GBM（2.458）反超 KNN（2.490），并随样本扩充持续改善，而 KNN 在 60 天至 120 天区间内曲线趋于平缓（2.490 降至 2.455）。这一结果反映了局部方法在同店同品短历史场景下的数据效率，也显示出样本量增大后全局模型在跨组特征共享上的收益。
 
@@ -280,7 +278,7 @@ KNN & 26 维，$k=50$，均匀 & 2.536 & 2.455 & 44.70\% \\
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{../figures/fig2_sku.png}
+\includegraphics[width=0.84\textwidth]{../figures/fig2_sku.png}
 \caption{分 SKU 测试集 MAE：全局 GBM 与验证集选定的局部 KNN。}
 \label{fig:sku}
 \end{figure}
@@ -291,7 +289,7 @@ KNN & 26 维，$k=50$，均匀 & 2.536 & 2.455 & 44.70\% \\
 \centering
 \caption{KNN 三组特征消融的验证集与测试集 MAE}
 \label{tab:knn}
-\footnotesize
+\small
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 变体 & 维度 & 最优 $k$ & 验证 MAE & 测试 MAE \\
@@ -307,13 +305,13 @@ KNN-block（两维分块） & 2 & 20 & 2.568 & 2.496 \\
 
 \subsection{定价回放结果与护栏对照}
 
-表~\ref{tab:pricing} 与图~\ref{fig:pricing} 汇总了算法 1 在测试期 3{,}360 个时段上的回放结果。回放校验显示，全部九种策略的实时库存与模型输入库存逐行一致，越界库存占比为 0.0\%，且九种策略的隐含总制作成本（总收入减累计利润）严格守恒为 57{,}434.4 元。
+表~\ref{tab:pricing} 与图~\ref{fig:pricing} 汇总了 Algorithm 1 在测试期 3{,}360 个时段上的回放结果。回放校验显示，全部九种策略的实时库存与模型输入库存逐行一致，越界库存占比为 0.0\%，且九种策略的隐含总制作成本（总收入减累计利润）严格守恒为 57{,}434.4 元。
 
-\begin{table*}[!htbp]
+\begin{table}[!htbp]
 \centering
 \caption{\rev{九种定价策略在 30 天测试期内的回放结果（3{,}360 个时段，总上架 15{,}201 件，总成本守恒为 57{,}434.4 元）}}
 \label{tab:pricing}
-\footnotesize
+\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 策略名称 & 累计利润（元） & 总收入（元） & 相比现状差（元） & 平均折扣 & 报废率 \\
@@ -330,16 +328,16 @@ KNN-block（两维分块） & 2 & 20 & 2.568 & 2.496 \\
 全天短视 + 核估计（myopic\_KERNEL） & \rev{61{,}543.0} & \rev{118{,}977.4} & \rev{$-$8{,}016.6} & 0.856 & 5.03\% \\
 \bottomrule
 \end{tabular}
-\par\vspace{2pt}\scriptsize\raggedright
+\par\vspace{3pt}\footnotesize\raggedright
 注：平均折扣在有可售库存的决策时段计算；各策略需求截断率介于 2.74\%（晚市护栏+KNN）至 8.01\%（全天短视+分割），售罄率介于 4.40\% 至 11.76\%。
-\end{table*}
+\end{table}
 
-\begin{figure*}[!htbp]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.92\textwidth]{../figures/fig2_pricing.png}
 \caption{\rev{九种定价策略的 30 天累计利润对比（成本严格守恒）。}}
 \label{fig:pricing}
-\end{figure*}
+\end{figure}
 
 表~\ref{tab:pricing} 显示出三项清晰的实证规律。首先，四种全天短视策略的累计利润介于 61{,}543.0 元至 66{,}646.8 元，均低于日志行为策略（67{,}118.9 元）与现状 8 折基线（69{,}559.6 元）。全天短视策略虽然将报废率由 19.12\% 降至 2.27\%--11.53\%，但其平均折扣下降至 0.807--0.912。在早午市原价需求充沛的时段过早降价，消耗了原本可在后续时段以原价售出的库存，使总收入下降。由式~\eqref{eq:conservation} 可知，固定产量下总成本恒定，因此报废率最低的全天短视分割策略（报废率 2.27\%）反而取得倒数第三的利润（62{,}373.2 元）。
 
@@ -351,23 +349,25 @@ KNN-block（两维分块） & 2 & 20 & 2.568 & 2.496 \\
 
 \rev{为在微观层面验证上述机制，表~\ref{tab:example} 选取测试集中一条真实发生决策分歧的记录：2024 年 7 月 30 日门店 S1 法棍在第 4 时段（13:00--15:00）的决策状态，此时期初库存为 9 件，原价 8.0 元，单位成本 2.72 元，距离闭店尚有四个时段。}
 
-\begin{table*}[!htbp]
+\begin{table}[!htbp]
 \centering
 \caption{\rev{单时段决策分歧案例（2024-07-30、门店 S1、法棍、第 4 时段 13--15 时，期初库存 9 件）}}
 \label{tab:example}
-\footnotesize
+\small
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
 折扣档 & 1.0 & 0.9 & 0.8 & 0.7 & 0.6 & 0.5 & 0.4 \\
 \midrule
-理论价格倍率（相对原价） & 1.00 & 1.20 & 1.46 & 1.83 & 2.37 & 3.21 & 4.27 \\
-GBM 预测需求（件） & 3.36 & 3.63 & 4.13 & 7.15 & 9.75 & 10.20 & 21.23 \\
-KNN 预测需求（件） & 4.18 & 4.78 & 5.22 & 6.20 & 8.46 & 13.14 & 15.88 \\
-GBM 单期预期毛利（元） & 17.72 & 16.27 & 15.22 & \textbf{20.59} & 18.72 & 11.52 & 4.32 \\
-KNN 单期预期毛利（元） & \textbf{22.07} & 21.41 & 19.21 & 17.86 & 17.60 & 11.52 & 4.32 \\
+\rev{理论价格倍率（相对原价）} & \rev{1.00} & \rev{1.20} & \rev{1.46} & \rev{1.83} & \rev{2.37} & \rev{3.21} & \rev{4.27} \\
+\rev{GBM 预测需求（件）} & \rev{3.36} & \rev{3.63} & \rev{4.13} & \rev{7.15} & \rev{9.75} & \rev{10.20} & \rev{21.23} \\
+\rev{KNN 预测需求（件）} & \rev{4.18} & \rev{4.78} & \rev{5.22} & \rev{6.20} & \rev{8.46} & \rev{13.14} & \rev{15.88} \\
+\rev{GBM 单期预期毛利（元）} & \rev{17.72} & \rev{16.27} & \rev{15.22} & \rev{20.59} & \rev{18.72} & \rev{11.52} & \rev{4.32} \\
+\rev{KNN 单期预期毛利（元）} & \rev{22.07} & \rev{21.41} & \rev{19.21} & \rev{17.86} & \rev{17.60} & \rev{11.52} & \rev{4.32} \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\par\vspace{3pt}\footnotesize\raggedright
+注：该状态下 GBM 在 0.7 档取得最高单期预期毛利（20.59 元），KNN 在 1.0 档取得最高单期预期毛利（22.07 元）。
+\end{table}
 
 \rev{按仿真机制的价格项 $a^{-1.6}[1+0.12(1-a)]$，7 折与 4 折对应的理论需求倍率分别为 1.83 与 4.27。表~\ref{tab:example} 显示，GBM 对 7 折需求的预测为 7.15 件，是其原价预测（3.36 件）的 2.13 倍，使 7 折单期预期毛利（20.59 元）高于原价（17.72 元），因此单期规则在 13:00 即对仅剩的 9 件法棍执行 7 折清仓。相比之下，KNN 受深折样本稀疏影响，邻域平均被原价与 9 折样本拉回，7 折预测需求仅 6.20 件（为原价 4.18 件的 1.48 倍），单期预期毛利（17.86 元）低于原价（22.07 元），从而维持原价。该案例直观展示了全天短视规则下“高弹性还原放大过早降价、深折欠拟合客观抑制降价”的微观传导路径。}
 
@@ -375,26 +375,26 @@ KNN 单期预期毛利（元） & \textbf{22.07} & 21.41 & 19.21 & 17.86 & 17.60
 
 \rev{为构造具备数据依据的可执行定价规则，我们统计了测试期各时段初的剩余库存率（$I_{i,t}/I_{i,1}$）分布：第 1--3 时段（07--13 时）中位数均高于 0.62；进入第 6 时段（17--19 时），均值降至 0.200、中位数 0.164、75\% 分位 0.366；第 7 时段（19--21 时）中位数降至 0.000、75\% 分位 0.244。据此，表~\ref{tab:rules} 设定 07--17 时锁原价、17--21 时按剩余库存率 0.2 与 0.4 分三档的清仓规则，高库存对应更深折扣。回放结果表明（表~\ref{tab:pricing}），该规则实现 71{,}353.4 元的最高累计利润，较现状 8 折基线增加 1{,}793.8 元，较晚市护栏 + GBM 增加 1{,}621.5 元，同时将报废率由 19.12\% 降至 16.03\%。其优势源于在第 6 时段即依据剩余库存率引入闭店清仓梯度，而晚市护栏 + GBM 在第 6 时段仍按单期贪心选档，未计入第 7 时段的剩余时间压力。}
 
-\input{tab_rules.tex}
+{\color{revred}\input{tab_rules.tex}}
 
 \rev{本作业在建模与撰写期间经过四轮组内交叉核验，四位组员分别针对回放记账、指标与选参口径、反常机制排查以及业务规则校验提出修订意见，核心核验过程汇总于表~\ref{tab:review}。}
 
-\begin{table*}[!htbp]
+\begin{table}[!htbp]
 \centering
 \caption{\rev{组内交叉核验与迭代修订记录}}
 \label{tab:review}
-\footnotesize
-\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}X@{}}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}X@{}}
 \toprule
 轮次与核验人 & 发现的问题与分歧 & 核验过程与数据证据 & 修订措施与结果变化 \\
 \midrule
-第一轮（董艾祺） & 回放库存特征与策略轨迹脱节；日内过期分支漏扣成本导致总成本不守恒 & 核对式~\eqref{eq:conservation} 时发现各策略隐含总成本相差 3{,}333.4 元，定位至 \texttt{pricing.py} 过期跳过分支漏扣 $c_i e_{i,t}$ & 改为按实时库存重建特征、补扣日内过期成本，并在 \texttt{tests/test\_pipeline.py} 新增成本守恒断言；修正后四种全天短视策略全部低于日志行为策略。 \\
-第二轮（袁颢珂） & 初版指标体系过散（含五维度权重表），且按测试集选定 KNN 参数存在泄露风险 & 对比验证集与测试集排名，确认 KNN-26（$k=50$）与核估计（$h=0.6$）可在验证集唯一选定 & 删除五维度权重表与重复分表，全文聚焦 MAE 与累计利润两项主指标；严格锁定验证集选参并补充按日配对 bootstrap 检验。 \\
-第三轮（杨梓彤） & 全天短视下 GBM 利润低于 KNN 疑似实现错误；初版单时段案例两模型均选原价，机制展示不充分 & 统一回放与主表模型配置后差距仍为 4{,}890 元；核查 4 折样本占比（1.1\%）并筛选出法棍第 4 时段真实分歧样本 & 新增晚市护栏 + GBM/KNN 对照实验，验证消除早午市短视缺陷后 GBM 反超 KNN 1{,}159 元，完善机制证据链。 \\
-第四轮（李书婷） & 初版建议折扣表为人工设定，库存率与折扣方向相反，且 13 时降价与正文结论冲突 & 统计测试期各时段剩余库存率分位数，确认晚市 75\% 分位仅 0.37，原 $>0.5$ 分档基本为空 & 重写表~\ref{tab:rules} 为 07--17 锁原价、17--21 按 0.2/0.4 逆向分档并接入回放验证，取得 71{,}353.4 元最高利润。 \\
+\rev{第一轮（董艾祺）} & \rev{回放库存特征与策略轨迹脱节；日内过期分支漏扣成本导致总成本不守恒} & \rev{核对式~\eqref{eq:conservation} 时发现各策略隐含总成本相差 3{,}333.4 元，定位至 \texttt{pricing.py} 过期跳过分支漏扣 $c_i e_{i,t}$} & \rev{改为按实时库存重建特征、补扣日内过期成本，并在 \texttt{test\_pipeline.py} 新增成本守恒断言；修正后四种全天短视策略全部低于日志行为策略。} \\
+\rev{第二轮（袁颢珂）} & \rev{初版指标体系过散（含五维度权重表），且按测试集选定 KNN 参数存在泄露风险} & \rev{对比验证集与测试集排名，确认 KNN-26（$k=50$）与核估计（$h=0.6$）可在验证集唯一选定} & \rev{删除五维度权重表与重复分表，全文聚焦 MAE 与累计利润两项主指标；严格锁定验证集选参并补充按日配对 bootstrap 检验。} \\
+\rev{第三轮（杨梓彤）} & \rev{全天短视下 GBM 利润低于 KNN 疑似实现错误；初版单时段案例两模型均选原价，机制展示不充分} & \rev{统一回放与主表模型配置后差距仍为 4{,}890 元；核查 4 折样本占比（1.1\%）并筛选出法棍第 4 时段真实分歧样本} & \rev{新增晚市护栏 + GBM/KNN 对照实验，验证消除早午市短视缺陷后 GBM 反超 KNN 1{,}159 元，完善机制证据链。} \\
+\rev{第四轮（李书婷）} & \rev{初版建议折扣表为人工设定，库存率与折扣方向相反，且 13 时降价与正文结论冲突} & \rev{统计测试期各时段剩余库存率分位数，确认晚市 75\% 分位仅 0.37，原 $>0.5$ 分档基本为空} & \rev{重写表~\ref{tab:rules} 为 07--17 锁原价、17--21 按 0.2/0.4 逆向分档并接入回放验证，取得 71{,}353.4 元最高利润。} \\
 \bottomrule
 \end{tabularx}
-\end{table*}
+\end{table}
 
 \section{结论}
 
@@ -409,23 +409,18 @@ KNN 单期预期毛利（元） & \textbf{22.07} & 21.41 & 19.21 & 17.86 & 17.60
 
 本研究的适用范围受以下因素限制：实验基于参数显式设定的校准仿真日志，4 折样本占比仅 1.1\%，深折弹性依赖模型外推；评估采用单一时间切分与 30 天测试窗口，尚未进行跨门店或跨 SKU 留出检验。后续工作将开展折扣分层探索的受控仿真以扩充深折样本，并将需求估计器接入含库存与剩余保质期状态的序贯强化学习框架，以动态规划上界度量预测改进的决策价值。
 
-\section*{\rev{作者贡献与审阅声明}}
-\footnotesize
-\noindent\rev{董艾祺：实验架构设计、定价回放与成本守恒校验代码编写、自动化回归测试、初稿撰写与修订。袁颢珂：评价指标精简、验证集选参口径核查、bootstrap 稳定性检验与文稿审阅。杨梓彤：需求预测对比实验、单时段分歧案例排查、晚市护栏对照设计、图表绘制与文稿修订。李书婷：晚市库存率分布统计、分档清仓规则重构、回放复核与全文逻辑校对。}
-\normalsize
-
 \appendix
 \section{管线校验与补充实验结果}
 
-为保证数据处理与回放记账可复现，仓库 \texttt{tests/test\_pipeline.py} 包含 10 项回归测试，覆盖全量与有效样本行数（20{,}160 / 16{,}491）、特征矩阵维度、分割估计回退、测试期七时段完整性（3{,}360 单元）、回放实时库存一致性，以及\rev{全策略总成本守恒校验（任意策略的收入减利润之差小于 0.25 元）}。
+为保证数据处理与回放记账可复现，仓库 \texttt{test\_pipeline.py} 包含 10 项回归测试，覆盖全量与有效样本行数（20{,}160 / 16{,}491）、特征矩阵维度、分割估计回退、测试期七时段完整性（3{,}360 单元）、回放实时库存一致性，以及\rev{全策略总成本守恒校验（任意策略的收入减利润之差小于 0.25 元）}。
 
 表~\ref{tab:groups} 列出分门店与分时段的测试 MAE。S1 门店因销量更大、库存更紧，整体误差高于 S2（2.58 对 2.22）；分时段看，KNN 仅在午市 11:00--13:00 略低于 GBM（3.35 对 3.42）。表~\ref{tab:all} 汇总全部 27 组超参数配置的验证集与测试集 MAE。
 
-\begin{table*}[!htbp]
+\begin{table}[!htbp]
 \centering
 \caption{分门店与分时段的测试集 MAE（GBM 与验证集选定的 KNN）}
 \label{tab:groups}
-\footnotesize
+\small
 \begin{tabular}{@{}lccccccccc@{}}
 \toprule
 模型 & S1 & S2 & 07--09 & 09--11 & 11--13 & 13--15 & 15--17 & 17--19 & 19--21 \\
@@ -434,13 +429,14 @@ GBM & 2.58 & 2.22 & 2.35 & 3.13 & 3.42 & 1.80 & 1.78 & 1.95 & 1.52 \\
 KNN & 2.68 & 2.23 & 2.37 & 3.23 & \textbf{3.35} & 1.90 & 1.89 & 2.01 & 1.63 \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
+\clearpage
 \input{tab_all.tex}
 
 \begin{thebibliography}{99}
-\footnotesize
-\setlength{\itemsep}{1pt}
+\small
+\setlength{\itemsep}{2pt}
 
 \bibitem{gallego1994} Gallego G, van Ryzin G. Optimal dynamic pricing of inventories with stochastic demand over finite horizons. \emph{Management Science}, 1994, 40(8): 999--1020.
 
